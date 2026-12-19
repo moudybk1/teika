@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" width="720" height="360" role="img" aria-labelledby="t d">
+  <title id="t">H100 on-demand index, 2026-12-18 to 2026-12-18</title>
+  <desc id="d">2026-12-18: $3.765. Settlement band $3.30 to $4.30.</desc>
+  <rect width="720" height="360" fill="#F7F9FC"/>
+  <text x="64" y="36" fill="#0C1220" font-family="'Familjen Grotesk', 'Be Vietnam Pro', system-ui, sans-serif" font-size="20" font-weight="700">H100 on-demand index</text>
+  <text x="64" y="58" fill="#64748B" font-family="'Familjen Grotesk', 'Be Vietnam Pro', system-ui, sans-serif" font-size="13">Median USD per GPU-hour, one fixing per UTC day</text>
+  <line x1="64" x2="608" y1="296.0" y2="296.0" stroke="#DCE3EE" stroke-width="1"/>
+  <text x="54" y="300.0" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">$3.00</text>
+  <line x1="64" x2="608" y1="265.7" y2="265.7" stroke="#DCE3EE" stroke-width="1"/>
+  <text x="54" y="269.7" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">$3.20</text>
+  <line x1="64" x2="608" y1="235.4" y2="235.4" stroke="#DCE3EE" stroke-width="1"/>
+  <text x="54" y="239.4" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">$3.40</text>
+  <line x1="64" x2="608" y1="205.1" y2="205.1" stroke="#DCE3EE" stroke-width="1"/>
+  <text x="54" y="209.1" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">$3.60</text>
+  <line x1="64" x2="608" y1="174.9" y2="174.9" stroke="#DCE3EE" stroke-width="1"/>
+  <text x="54" y="178.9" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">$3.80</text>
+  <line x1="64" x2="608" y1="144.6" y2="144.6" stroke="#DCE3EE" stroke-width="1"/>
+  <text x="54" y="148.6" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">$4.00</text>
+  <line x1="64" x2="608" y1="114.3" y2="114.3" stroke="#DCE3EE" stroke-width="1"/>
+  <text x="54" y="118.3" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">$4.20</text>
+  <line x1="64" x2="608" y1="84.0" y2="84.0" stroke="#DCE3EE" stroke-width="1"/>
+  <text x="54" y="88.0" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">$4.40</text>
+  <line x1="64" x2="608" y1="99.1" y2="99.1" stroke="#64748B" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="616" y="103.1" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11">cap $4.30</text>
+  <line x1="64" x2="608" y1="250.6" y2="250.6" stroke="#64748B" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="616" y="254.6" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11">floor $3.30</text>
+  <polyline points="336.0,180.2" fill="none" stroke="#2563EB" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="336.0" cy="180.2" r="5" fill="#2563EB" stroke="#F7F9FC" stroke-width="2"/>
+  <text x="336.0" y="166.2" fill="#0C1220" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="13" font-weight="500" text-anchor="middle" stroke="#F7F9FC" stroke-width="4" paint-order="stroke">$3.765</text>
+  <text x="336.0" y="316" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">12-18</text>
+  <text x="64" y="346" fill="#64748B" font-family="'Familjen Grotesk', 'Be Vietnam Pro', system-ui, sans-serif" font-size="11">Data: GPU Rental Prices (CC BY 4.0). Fixings stored in the Teika oracle on Stellar testnet.</text>
+</svg>

@@ -1,0 +1,6 @@
+{
+  "gpu_hours": 10,
+  "side": "UP",
+  "max_spend_tusd": 12,
+  "api_url": "http://127.0.0.1:4020"
+}

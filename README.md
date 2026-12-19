@@ -1,0 +1,165 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/logo-dark.png">
+  <img src="apps/web/public/logo-primary.png" alt="TEIKA 定価" width="273">
+</picture>
+
+# TEIKA (定価)
+
+[![Daily reporter](https://github.com/moudybk1/teika/actions/workflows/reporter.yml/badge.svg)](https://github.com/moudybk1/teika/actions/workflows/reporter.yml)
+[![Nightly verifier](https://github.com/moudybk1/teika/actions/workflows/verify.yml/badge.svg)](https://github.com/moudybk1/teika/actions/workflows/verify.yml)
+[![CI](https://github.com/moudybk1/teika/actions/workflows/ci.yml/badge.svg)](https://github.com/moudybk1/teika/actions/workflows/ci.yml)
+
+**Fix your GPU price, one hour at a time.**
+
+Teika is a weekly, fully collateralized NVIDIA H100 GPU-hour price-lock market on **Stellar Testnet (Protocol 30)**. One coupon covers **1 GPU-hour** over a **$1.00** price band (`$3.30–$4.30` TUSD) with **zero margin, zero leverage, and zero liquidation**.
+
+Every settlement price is computed on-chain from a committed daily CSV snapshot whose SHA-256 evidence hash is stored in the Soroban oracle contract.
+
+## Who It Is For
+
+- **GPU renters (small AI teams)** buy **UP (NAIK)** coupons equal to the GPU-hours they plan to rent, so next week's bill does not jump.
+- **GPU owners and operators** buy **DOWN (TURUN)** coupons equal to the hours they rent out, so next week's income does not drop.
+- **Agents that buy compute** pay for the index over x402 and hedge a stated number of hours inside a budget, with no human in the loop (`npm run agent`).
+
+Nobody outside the team has used it yet. It runs on testnet with test dollars only.
+
+![H100 on-demand index recorded by the Teika oracle](data/index-chart.svg)
+
+The chart is redrawn from `data/index/*.json` after every daily report (`npm run chart`).
+
+---
+
+## How to Run (One Command, Zero Secrets)
+
+```bash
+npm install
+npm run demo
+```
+
+`npm test` runs the contract tests (needs Rust) and the TypeScript tests; `npm run test:ts` needs Node only. `npm run web` starts the site at `http://127.0.0.1:5173`.
+
+`npm run demo` requires **Node 22.12+** and zero secret keys. It funds two fresh Friendbot accounts (`Andi` as Renter, `Budi` as Owner), deploys fast 20-second-period `oracle` and `market` instances from the Wasm hashes in `deployments.json`, mints `TUSD`, trades `100 DOWN` at `$0.47`, reports 7 scripted H100 vectors averaging `$4.0300000`, settles (`UP = $0.73`, `DOWN = $0.27`), redeems both accounts (`+$20.00` / `-$20.00` net hedge), and prints every Stellar Expert link.
+
+---
+
+## Live Stellar Testnet Deployments (`deployments.json`)
+
+| Component | Stellar Testnet Contract ID / Hash | Explorer |
+| --- | --- | --- |
+| `oracle` | `CCNK4DWZCETTFKIXAPMBED7CIG5RWC6NQ6RKADVOJTSK3TOSZFYRIKNF` | [View Contract](https://stellar.expert/explorer/testnet/contract/CCNK4DWZCETTFKIXAPMBED7CIG5RWC6NQ6RKADVOJTSK3TOSZFYRIKNF) |
+| `market` | `CCW3653P46WTAACUCWJWG7IGM3WNLV6Q2XUVHRNFOTQ4ALDXK3ARMTWJ` | [View Contract](https://stellar.expert/explorer/testnet/contract/CCW3653P46WTAACUCWJWG7IGM3WNLV6Q2XUVHRNFOTQ4ALDXK3ARMTWJ) |
+| `tusd` | `CCA4FWXTB2KGU3YFJ4LMXZISLNTP3ENFEXBXVXS636AFRJKYGH4PGHWH` | [View Contract](https://stellar.expert/explorer/testnet/contract/CCA4FWXTB2KGU3YFJ4LMXZISLNTP3ENFEXBXVXS636AFRJKYGH4PGHWH) |
+
+### Key Verification Hashes
+
+- **Oracle Wasm SHA-256**: `d7d81d38ae84e5ecda6179771d87b132b3f8c963b5b122cf98bceacdbcde4a0a`
+- **Market Wasm SHA-256**: `fec85f4092d11ecb60236b86ab327fef9556cd9b365958a1efb8403c158ea49b`
+- **TUSD Wasm SHA-256**: `bac7f91ef1be73c0dffdfe7dccf4d53d7ae967e902d55de90326ad64d44e0135`
+- **Series #0 (`H100 18-20 Dec (3-Day)`)**: [`1314b4f0...fd46`](https://stellar.expert/explorer/testnet/tx/1314b4f0396be4ee139ea8d63c70edf904c162a42dd8b75b7f5f7bd028d8fd46)
+- **Series #1 (`H100 18-24 Dec (Weekly)`)**: [`147f23e1...ed63`](https://stellar.expert/explorer/testnet/tx/147f23e179aeecffea3c6f796531ec465d4ebc94bdeba1d06338e80a634ced63)
+- **2026-12-18 Daily Report (`$3.7650000`, 22 sources)**: [`9c9e9722...d9ca`](https://stellar.expert/explorer/testnet/tx/9c9e9722eacbfd82434a675d3891cacf16fa4b44d25cdc62c4766ac1c0eed9ca) · CSV SHA-256 `d915b68179eaf798b79914d3962ebb3da2c16171c0f6f3498e751203ed0cbf19`
+- **Fast Demo Settlement (`$4.0300000`)**: [`d3f075f2...f7a2`](https://stellar.expert/explorer/testnet/tx/d3f075f2e03af230d404d356596ee1f800dbe9f387029bdb97e2c7ea11e9f7a2)
+- **x402 Agent Payment (`0.01 TUSD`, settled by the x402 facilitator)**: [`3f2c0a7e...4c7b`](https://stellar.expert/explorer/testnet/tx/3f2c0a7ec8d7e73f133747308b43d7b70502c9424aef8d84ce4c5b34a78c4c7b)
+- **x402 Agent Trade (`10 UP`)**: [`65c52240...fac9`](https://stellar.expert/explorer/testnet/tx/65c5224027968f28483c8292ec6f796e69d7001038dbfb7ad4a68b8f1ab9fac9)
+
+### Deployment history
+
+- **18 Dec 2026, redeploy.** The contracts were redeployed and both series recreated so the on-chain
+  behaviour matches the specification: event names (`report`, `mint`, `take`, `settle`, ...), a
+  1-coupon minimum offer, at most 5 open offers per address, a faucet anyone can call, and SEP-41
+  token events. The first deployment is no longer used: oracle
+  `CD5VIO4FWVIRAJN2CD46HRDU4PKIJCX7I4AGCU7WACDCDVL2TRTN3FNQ`, market
+  `CBWKEAV4RVMSQRCMVI6I57PK2MH4TDHJF5ZJ56WQSQM3YXTDSL67JPK2`, tusd
+  `CA2OGBSQX6K7JCCMWMXQACTSYM4RH2TDQEH56UV6EBSUMPXXY2T5LMWD`.
+
+---
+
+## Criterion-to-Evidence Verification
+
+The hackathon scores four questions out of 100. Each row is a claim with the command, test or
+hash that checks it. What cannot be checked yet is listed under "What Is Unfinished".
+
+| Judging criterion | Claim | How to check it |
+| --- | --- | --- |
+| **Working product (30)** | A full series runs from mint to redeem with one command and no secrets | `npm run demo` (about 3 minutes on testnet); on a clean machine: the `demo` job of the CI workflow, started by hand |
+| | The three contracts are live on Stellar testnet | Contract IDs and Wasm hashes above |
+| | A real daily price is on-chain and matches the committed file | `npm run verify 2026-12-18`, **Verify in this browser** on the site's Transparency section, and the nightly verifier workflow |
+| | Buying, minting, selling, cancelling and merging work from the site. Settle and redeem use the same path but have not run on a real series yet | `npm run web`, then Connect wallet and create a throwaway testnet key |
+| | An agent pays for the index over x402 and hedges by itself | `npm run agent` (`HTTP 402` -> `PAYMENT-SIGNATURE` for `0.01 TUSD` via `@x402/fetch` -> `market.take`); payment and trade hashes above |
+| **Innovation (25)** | A dated, fully collateralized price lock for GPU rental in units of one GPU-hour: no margin, no leverage, no liquidation | `cargo test` (`mint_merge_transfer_and_worked_example`: a `$4.03` week pays UP `$0.73` and DOWN `$0.27` on the `$3.30-$4.30` band) |
+| | The oracle computes the median itself and stores the SHA-256 of the public file, so the reporter cannot choose the price | `cargo test -p teika-oracle`, `npm run verify 2026-12-18` |
+| | A missing or rejected day never blocks settlement | `cargo test` (`settlement_table_all_cases`: 5, 4 and 0 fixings, below floor, above cap, grace-period fallback) |
+| **Market fit (25)** | A renter or owner sizes a hedge in GPU-hours and sees the cost before trading | Calculator on the site; `npm run demo` prints the renter's `+$20.00` and the owner's `-$20.00` on a `$0.20` move for 100 GPU-hours |
+| | One coupon covers one GPU-hour because the band is exactly `$1.00` wide | `series.config.json`, worked-example test above |
+| | The limits are stated, not hidden: list prices, one reporter, no outside users yet | "Who It Is For", "Known Limitations" and "What Is Unfinished" in this README |
+| **Code quality (20)** | Collateral always covers every payout; all invariants hold under random sequences | `cargo test` (`property_invariants_across_random_sequences`) |
+| | Every contract error and every missing signature has a test | `cargo test` (`all_market_errors_covered`, `authorization_negative_tests`, `reporter_auth_and_error_cases`) |
+| | Offer limits: 1 coupon minimum, 5 offers per address, 50 per board | `cargo test` (`all_market_errors_covered`, and the per-address check inside the property test) |
+| | The reporter never posts yesterday's file as today's price | `npm run test:ts` (`assertSnapshotDate refuses a stale, mixed or dateless snapshot`) |
+| | The index API only serves a paid request | `npm run test:ts` (forged terms, the old proof format and a rejected payment all get `402`) |
+| | The TypeScript clients cannot drift from the deployed contracts | `packages/clients/src/interface.generated.ts`, regenerated by `npm run deploy` and checked before every call |
+| | Format, lint, tests and dependencies are checked on every push | CI: `cargo fmt --check`, `cargo clippy`, `cargo test`, `cargo audit`, type check, TypeScript tests, web build, `npm audit` for every package that holds a key or serves a request, actions pinned by commit |
+
+---
+
+## What Is Real and What Is Mocked
+
+| Component | Status |
+| --- | --- |
+| Soroban contracts (`oracle`, `market`, `tusd`) | **Real**, deployed on Stellar Testnet (Protocol 30) |
+| Live daily H100 prices (`data/raw/2026-12-18.csv`) | **Real**, fetched from public GPU Rental Prices CSV |
+| Fast 20s-period demo (`npm run demo`) | **Mocked prices**, scripted 7-period H100 vectors averaging `$4.0300000` |
+| Collateral (`TUSD`) | **Testnet only**, minted freely via `tusd.faucet` with zero real value |
+| Initial offer board liquidity | **Team market-maker bot**, explicitly labeled `[Market-Maker Bot]` |
+| Oracle reporting | **Single reporter key** with on-chain bounds (`$0.50–$20.00`, `>=8` sources, `<=25%` move guard) |
+| x402 payments (`npm run api`, `npm run agent`) | **Real protocol**, official `@x402/stellar` and `@x402/fetch` (x402 v2). The facilitator runs inside the API with a throwaway Friendbot-funded fee account, and the asset is `TUSD` |
+| TypeScript contract clients | **Hand-written**. `npm run deploy` regenerates the contract interface from the built Wasm, and every call is checked against it before anything is signed |
+
+## What Is Unfinished
+
+- **No series has settled on real prices yet.** The 3-day series can be settled on 20 Dec 2026 (UTC), the weekly one on 24 Dec.
+- **The daily reporter is not automated yet.** The workflow exists (with a `BOT_SECRET` it also refreshes the bot's quotes and settles a finished series), but it needs this repository on GitHub with a `REPORTER_SECRET` secret. Until then `npm run report` is run by hand once per UTC day.
+- **Not hosted, no demo video (optional under the rules), not in the Stellar Registry.**
+- **x402 pays in `TUSD`, not test USDC.** The design document prices the index in test USDC. `TUSD` is used instead so that the agent needs no trustline and no external faucet, which keeps `npm run agent` at zero secrets.
+- **A hosted x402 facilitator is untested with `TUSD`.** The `X402_FACILITATOR_URL` path was exercised only against a local facilitator. Public facilitators list USDC, and the package's default fee ceiling is lower than a `TUSD` transfer costs.
+- **Restoring an expired ledger entry is untested.** The clients restore and retry in one flow, but testnet entries live for months, so that path has never run.
+- **Prices paid and settle links come from RPC events**, which the public RPC keeps for about 7 days. Older history needs an indexer. The bot also writes the settle transaction into `deployments.json` when it settles a series.
+- **Wallet kit advisories.** `@creit.tech/stellar-wallets-kit` 1.9.5 installs Trezor and WalletConnect packages with open `npm audit` advisories (16 high, 1 critical). The site does not import them and CI fails if the built bundle ever contains them. Clearing them needs the kit's 2.x line, which was tried and rejected for now: it brings a far larger dependency tree and a different API.
+- **`cargo audit` exceptions.** `RUSTSEC-2026-0387` and `RUSTSEC-2026-0620` are ignored in `.cargo/audit.toml`: both crates are only in the native test host (`soroban-env-host`), not in the `wasm32v1-none` contract build.
+
+---
+
+## Known Limitations
+
+- Single reporter key and single upstream price CSV source (`gpurentalprices.com`).
+- Unaudited hackathon contracts deployed strictly on Stellar Testnet with test dollars (`TUSD`).
+- Index tracks public on-demand list prices rather than negotiated private cluster discounts.
+- 50 offers per series board and 5 per address (`BoardFull`), without sybil resistance across many testnet accounts.
+- Single admin key (`create_series` and `set_reporter` only; no admin function touches user funds). It can stay in the Stellar CLI key store: set `ADMIN_IDENTITY` instead of `ADMIN_SECRET` (see `.env.example`).
+
+## Incidents
+
+None recorded.
+
+---
+
+## Repository Structure & CLI Reference
+
+- `contracts/oracle`, `contracts/market`, `contracts/tusd`: Rust Soroban contracts (`soroban-sdk` 30.1.0, `wasm32v1-none`).
+- `packages/index`: Shared TypeScript CSV parser, Section 6.8 H100 filter, SHA-256 & integer median.
+- `packages/clients`: Typed `@stellar/stellar-sdk` v17 Soroban RPC clients, checked against `interface.generated.ts`.
+- `apps/reporter`: Daily idempotent reporter (`npm run report`) and CLI verifier (`npm run verify <YYYY-MM-DD>`).
+- `apps/bot`: Market-maker bot (`npm run bot`).
+- `apps/demo`: Zero-secret 7-period fast demo (`npm run demo`).
+- `apps/api`: Optional HTTP x402 Index API (`npm run api`), built on `@x402/core` and `@x402/stellar`.
+- `apps/agent`: Autonomous x402 hedging agent (`npm run agent`).
+- `apps/web`: Static Vite + React frontend (`npm run web`).
+- `scripts/`: `deploy.ts` (`npm run deploy`), `gen-interface.ts`, `chart.ts` (`npm run chart`).
+
+---
+
+## Attributions
+
+- **Price index data**: [GPU Rental Prices](https://gpurentalprices.com/) (CC BY 4.0)
+- **Design inspiration**: PIRY and Rackrate (Monad Metropolis)
+- **Network**: Stellar Testnet (`Test SDF Network ; September 2015`) — Testnet only, no real funds.

@@ -1,0 +1,47 @@
+{
+  "network": "testnet",
+  "rpc_url": "https://soroban-testnet.stellar.org",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "contracts": {
+    "oracle": "CCNK4DWZCETTFKIXAPMBED7CIG5RWC6NQ6RKADVOJTSK3TOSZFYRIKNF",
+    "market": "CCW3653P46WTAACUCWJWG7IGM3WNLV6Q2XUVHRNFOTQ4ALDXK3ARMTWJ",
+    "tusd": "CCA4FWXTB2KGU3YFJ4LMXZISLNTP3ENFEXBXVXS636AFRJKYGH4PGHWH"
+  },
+  "wasm": {
+    "oracle": "d7d81d38ae84e5ecda6179771d87b132b3f8c963b5b122cf98bceacdbcde4a0a",
+    "market": "fec85f4092d11ecb60236b86ab327fef9556cd9b365958a1efb8403c158ea49b",
+    "tusd": "bac7f91ef1be73c0dffdfe7dccf4d53d7ae967e902d55de90326ad64d44e0135"
+  },
+  "series": [
+    {
+      "id": 0,
+      "label": "H100 18-20 Dec (3-Day)",
+      "floor": "33000000",
+      "cap": "43000000",
+      "first_period": 20805,
+      "n_periods": 3,
+      "min_periods": 2,
+      "create_tx": "1314b4f0396be4ee139ea8d63c70edf904c162a42dd8b75b7f5f7bd028d8fd46"
+    },
+    {
+      "id": 1,
+      "label": "H100 18-24 Dec (Weekly)",
+      "floor": "33000000",
+      "cap": "43000000",
+      "first_period": 20805,
+      "n_periods": 7,
+      "min_periods": 5,
+      "create_tx": "147f23e179aeecffea3c6f796531ec465d4ebc94bdeba1d06338e80a634ced63"
+    }
+  ],
+  "accounts": {
+    "admin": "GBFZYX5PX7QVNYODJK4TZSRVXF7GD6SX2YWWJPKO4T522SDKALUDP4XJ",
+    "reporter": "GA3YV4QKK65OYS5EQSEJP47Z7HLAX5ORYSGX3T26DQEAW5GRBICT7FNN",
+    "bot": "GDKQVXLUXKAKOU2G6TWMV5CAIBDLCWO5OKJLNWKYBUJITTV2DEC72W3R"
+  },
+  "demo_sample": {
+    "series_id": 0,
+    "settle_tx": "d3f075f2e03af230d404d356596ee1f800dbe9f387029bdb97e2c7ea11e9f7a2",
+    "average_usd": "4.0300000"
+  }
+}

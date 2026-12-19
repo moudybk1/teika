@@ -1,0 +1,11 @@
+{
+  "name": "@teika/reporter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.4.0",
+    "@teika/clients": "*",
+    "@teika/index": "*"
+  }
+}

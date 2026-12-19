@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <rect width="64" height="64" rx="8" fill="#F7F9FC"/>
+  <!-- Clear space = 10 units (one ribbon thickness) on all sides -->
+  <!-- Carbon Ribbon: Top-left wing beveling 45 deg into stem -->
+  <polygon points="10,12 39,12 27,24 27,22 10,22" fill="#0C1220"/>
+  <!-- Cobalt Ribbon: 45 deg open gap, interlocking stem + right wing -->
+  <polygon points="45,12 54,12 54,22 37,22 37,52 27,52 27,30" fill="#2563EB"/>
+</svg>

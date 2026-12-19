@@ -1,0 +1,145 @@
+:root {
+  /* Teika brand palette: the seven colours of the brand guide, nothing else. */
+  --tk-cobalt: #2563eb;
+  --tk-carbon: #0c1220;
+  --tk-porcelain: #f7f9fc;
+  --tk-titanium: #dce3ee;
+  --tk-slate: #64748b;
+  --tk-up: #10b981;
+  --tk-down: #e11d48;
+
+  /* Pure white is for highlights only: sphere gloss, glass panels, pills. */
+  --tk-white: #fff;
+
+  /* Every other shade is mixed from those seven. The page is a pale, neutral room: Porcelain
+     greyed with a little Carbon, ink type, white glass. Cobalt is the one accent (actions,
+     links, focus); Mint and Coral only ever mean UP and DOWN. */
+  --tk-page: color-mix(in srgb, var(--tk-carbon) 4%, var(--tk-porcelain));
+  --tk-hair: color-mix(in srgb, var(--tk-carbon) 9%, transparent);
+  --tk-wash: color-mix(in srgb, var(--tk-carbon) 3.5%, var(--tk-white));
+  --tk-track: color-mix(in srgb, var(--tk-carbon) 6%, transparent);
+  --tk-cobalt-press: color-mix(in srgb, var(--tk-cobalt) 84%, var(--tk-carbon));
+  --tk-up-wash: color-mix(in srgb, var(--tk-up) 12%, var(--tk-porcelain));
+  --tk-down-wash: color-mix(in srgb, var(--tk-down) 8%, var(--tk-porcelain));
+  --tk-ink-soft: color-mix(in srgb, var(--tk-slate) 82%, var(--tk-carbon));
+  --tk-shade: var(--tk-carbon);
+  /* The three steps of shading on a white sphere. */
+  --tk-pearl-lit: color-mix(in srgb, var(--tk-carbon) 3%, var(--tk-white));
+  --tk-pearl-mid: color-mix(in srgb, var(--tk-carbon) 9%, var(--tk-white));
+  --tk-pearl-core: color-mix(in srgb, var(--tk-slate) 36%, var(--tk-white));
+  /* On Deep Carbon */
+  --tk-night-line: color-mix(in srgb, var(--tk-titanium) 16%, var(--tk-carbon));
+  --tk-night-soft: color-mix(in srgb, var(--tk-titanium) 70%, var(--tk-carbon));
+  --tk-night-cobalt: color-mix(in srgb, var(--tk-cobalt) 58%, var(--tk-porcelain));
+
+  /* Typography roles */
+  --font-logo: 'Goldman', sans-serif;
+  --font-heading: 'Familjen Grotesk', sans-serif;
+  --font-body: 'Be Vietnam Pro', sans-serif;
+  --font-mono: 'Azeret Mono', monospace;
+  --font-jp: 'Zen Kaku Gothic New', sans-serif;
+
+  /* Geometry: soft corners, pills, frosted glass */
+  --radius-xs: 10px;
+  --radius-sm: 14px;
+  --radius-md: 22px;
+  --radius-lg: 32px;
+  --radius-pill: 999px;
+  --line: 1px solid var(--tk-hair);
+  --glass: color-mix(in srgb, var(--tk-white) 66%, transparent);
+  --glass-edge: 1px solid color-mix(in srgb, var(--tk-white) 90%, transparent);
+  --shadow-pill: 0 1px 2px color-mix(in srgb, var(--tk-shade) 6%, transparent),
+    0 10px 24px -12px color-mix(in srgb, var(--tk-shade) 18%, transparent);
+  --shadow-float: 0 1px 1px color-mix(in srgb, var(--tk-shade) 3%, transparent),
+    0 44px 80px -40px color-mix(in srgb, var(--tk-shade) 22%, transparent);
+  --shadow-action: 0 1px 2px color-mix(in srgb, var(--tk-shade) 14%, transparent),
+    0 12px 22px -12px color-mix(in srgb, var(--tk-cobalt) 55%, transparent);
+  --wrap: 1200px;
+  --gutter: clamp(20px, 2.5vw, 36px);
+  --nav-h: 76px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--nav-h) + 16px);
+  scrollbar-color: var(--tk-titanium) var(--tk-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body {
+  margin: 0;
+  background-color: var(--tk-page);
+  color: var(--tk-carbon);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+::selection {
+  background-color: var(--tk-cobalt);
+  color: var(--tk-porcelain);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+textarea {
+  caret-color: var(--tk-cobalt);
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--tk-cobalt);
+  outline-offset: 2px;
+}
+
+.tk-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tk-jp {
+  font-family: var(--font-jp);
+}
+
+.tk-logo-word {
+  font-family: var(--font-logo);
+  font-weight: 700;
+}
+
+.tk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

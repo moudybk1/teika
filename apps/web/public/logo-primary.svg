@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" width="240" height="64" fill="none">
+  <polygon points="10,12 39,12 27,24 27,22 10,22" fill="#0C1220"/>
+  <polygon points="45,12 54,12 54,22 37,22 37,52 27,52 27,30" fill="#2563EB"/>
+  <text x="70" y="42" fill="#0C1220" font-family="Goldman, sans-serif" font-size="28" font-weight="700" letter-spacing="1.5">TEIKA</text>
+  <text x="176" y="41" fill="#64748B" font-family="'Zen Kaku Gothic New', sans-serif" font-size="20" font-weight="700">定価</text>
+</svg>

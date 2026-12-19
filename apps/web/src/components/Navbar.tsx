@@ -1,0 +1,94 @@
+import React from "react";
+import { TeikaLogo } from "./TeikaLogo";
+import { formatUsd, shortAddr } from "../lib/format";
+import type { WalletSession } from "../lib/stellar";
+
+interface NavbarProps {
+  activeSection: string;
+  wallet: WalletSession | null;
+  tusdBalance: bigint | null;
+  faucetBusy: boolean;
+  onFaucet: () => void;
+  onOpenWalletModal: () => void;
+  onDisconnect: () => void;
+}
+
+export const NAV_ITEMS = [
+  { id: "calculator", label: "Calculator" },
+  { id: "how", label: "How it works" },
+  { id: "market", label: "Market" },
+  { id: "portfolio", label: "Portfolio" },
+  { id: "transparency", label: "Transparency" },
+];
+
+// A menu is done once something in it has been chosen.
+const closeMenu = (e: React.MouseEvent<HTMLElement>) => e.currentTarget.closest("details")?.removeAttribute("open");
+
+export const Navbar: React.FC<NavbarProps> = ({
+  activeSection,
+  wallet,
+  tusdBalance,
+  faucetBusy,
+  onFaucet,
+  onOpenWalletModal,
+  onDisconnect,
+}) => {
+  const links = (className?: string) =>
+    NAV_ITEMS.map((item) => (
+      <a
+        key={item.id}
+        href={`#${item.id}`}
+        className={className}
+        data-label={item.label}
+        aria-current={activeSection === item.id ? "true" : undefined}
+        onClick={className ? undefined : closeMenu}
+      >
+        {item.label}
+      </a>
+    ));
+
+  return (
+    <header className="tk-nav">
+      <a href="#top" className="tk-nav__brand" aria-label="Teika, back to top">
+        <TeikaLogo height={30} />
+      </a>
+
+      <nav className="tk-nav__links" aria-label="Sections">
+        {links("tk-nav__link")}
+      </nav>
+
+      <div className="tk-nav__actions">
+        <details className="tk-menu tk-nav__more">
+          <summary className="tk-btn">Menu</summary>
+          <nav className="tk-menu__panel" aria-label="Sections">
+            {links()}
+          </nav>
+        </details>
+
+        {wallet ? (
+          <details className="tk-menu">
+            <summary className="tk-btn tk-num">
+              {shortAddr(wallet.publicKey)}
+              {tusdBalance !== null && <span className="tk-muted">{formatUsd(tusdBalance, 2)}</span>}
+            </summary>
+            <div className="tk-menu__panel">
+              <span className="tk-muted">{wallet.label} · Stellar testnet</span>
+              <button type="button" className="tk-btn tk-btn--sm tk-btn--block" onClick={onFaucet} disabled={faucetBusy}>
+                {faucetBusy ? "Sending…" : "Get test dollars"}
+              </button>
+              <button type="button" className="tk-btn tk-btn--sm tk-btn--block" onClick={onDisconnect}>
+                Disconnect
+              </button>
+            </div>
+          </details>
+        ) : (
+          <button type="button" className="tk-btn" onClick={onOpenWalletModal}>
+            <span>
+              Connect<span className="tk-nav__wide"> wallet</span>
+            </span>
+          </button>
+        )}
+      </div>
+    </header>
+  );
+};

@@ -1,0 +1,29 @@
+{
+  "band": {
+    "floor_usd": "3.30",
+    "cap_usd": "4.30",
+    "floor": "33000000",
+    "cap": "43000000"
+  },
+  "oracle": {
+    "period_secs": 86400,
+    "min_sources": 8,
+    "min_price": "5000000",
+    "max_price": "200000000",
+    "max_move_bps": 2500
+  },
+  "series": [
+    {
+      "label": "H100 18-20 Dec (3-Day)",
+      "first_period_offset_days": 0,
+      "n_periods": 3,
+      "min_periods": 2
+    },
+    {
+      "label": "H100 18-24 Dec (Weekly)",
+      "first_period_offset_days": 0,
+      "n_periods": 7,
+      "min_periods": 5
+    }
+  ]
+}

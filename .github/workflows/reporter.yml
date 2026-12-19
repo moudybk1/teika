@@ -1,0 +1,56 @@
+name: Daily Oracle Reporter
+
+on:
+  schedule:
+    - cron: "0 10,14,18 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: teika-daily-reporter
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22.12.0"
+          cache: "npm"
+      - run: npm ci
+      - name: Run idempotent daily H100 oracle reporter
+        env:
+          REPORTER_SECRET: ${{ secrets.REPORTER_SECRET }}
+          STELLAR_RPC_URL: https://soroban-testnet.stellar.org
+          STELLAR_NETWORK_PASSPHRASE: "Test SDF Network ; September 2015"
+        run: npm run report
+      # The bot's fair price only moves when a fixing lands, so quoting right after the report is
+      # enough. It also settles a series that just ended and writes the hash to deployments.json.
+      - name: Refresh market-maker quotes and settle finished series
+        continue-on-error: true
+        env:
+          BOT_SECRET: ${{ secrets.BOT_SECRET }}
+          STELLAR_RPC_URL: https://soroban-testnet.stellar.org
+          STELLAR_NETWORK_PASSPHRASE: "Test SDF Network ; September 2015"
+        run: |
+          if [ -n "$BOT_SECRET" ]; then
+            npm run bot -- --once
+          else
+            echo "BOT_SECRET is not set; skipping the market-maker bot."
+          fi
+      - name: Commit snapshot and settle hashes if changed
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain data/ deployments.json)" ]; then
+            git config user.name "teika-reporter[bot]"
+            git config user.email "teika-reporter[bot]@users.noreply.github.com"
+            git add data/ deployments.json
+            git commit -m "chore(data): record daily H100 index snapshot"
+            git push
+          else
+            echo "No new snapshot changes to commit."
+          fi

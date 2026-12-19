@@ -1,0 +1,10 @@
+# Both advisories sit in soroban-env-host, the native test host that soroban-sdk 30 pulls in
+# for `cargo test`. Neither crate is in the wasm32v1-none dependency graph
+# (`cargo tree -i <crate> --target wasm32v1-none -e normal` prints nothing), so they are not
+# part of the deployed contracts. The fixes are semver-major and arrive with a soroban-sdk
+# upgrade; drop an entry here as soon as `cargo audit` passes without it.
+[advisories]
+ignore = [
+    "RUSTSEC-2026-0387", # crypto-bigint 0.5.5, via k256/ecdsa in soroban-env-host
+    "RUSTSEC-2026-0620", # curve25519-dalek 4.1.3, via ed25519-dalek in soroban-env-host
+]

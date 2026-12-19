@@ -1,0 +1,1755 @@
+/* Teika web — "still water" world.
+   Pale neutral page, one matte white sphere resting in rippling liquid (a WebGL scene, see
+   HeroSection.tsx), frosted glass panels, pill controls. Almost no chrome: the nav floats, the
+   panels are glass, Cobalt marks the one action in a panel, and one dark panel holds the proof. */
+
+/* ---------- Layout ---------- */
+
+.tk-wrap {
+  width: min(100% - 2 * var(--gutter), var(--wrap));
+  margin-inline: auto;
+}
+
+.tk-scene {
+  position: relative;
+  padding-block: clamp(96px, 15vh, 176px);
+}
+
+.tk-scene > .tk-wrap {
+  position: relative;
+  z-index: 1;
+}
+
+.tk-scene__head {
+  max-width: 860px;
+  margin: 0 auto clamp(40px, 7vh, 76px);
+  text-align: center;
+}
+
+/* Headline on the left, the sentence that explains it on the right. */
+.tk-scene__head--split {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 20px clamp(32px, 6vw, 96px);
+  align-items: end;
+  max-width: none;
+  text-align: left;
+}
+
+.tk-scene__head--split .tk-lead {
+  margin: 0 0 6px;
+}
+
+.tk-h1,
+.tk-h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+/* One gradient across the whole headline, ink on the left, Slate on the right. */
+.tk-h1 {
+  display: inline-block;
+  font-size: clamp(2.1rem, min(4.3vw, 8svh), 4.25rem);
+  line-height: 1.07;
+  letter-spacing: -0.03em;
+  background-image: linear-gradient(
+    90deg,
+    var(--tk-carbon) 24%,
+    var(--tk-slate) 96%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tk-h2 {
+  font-size: clamp(2rem, 3.7vw, 3.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+/* Second headline line: same size, light weight. */
+.tk-tone {
+  display: block;
+  font-weight: 400;
+}
+
+.tk-eyebrow {
+  margin: 0 0 14px;
+  color: var(--tk-ink-soft);
+  font-size: clamp(0.8125rem, 1.25vw, 1rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.tk-lead {
+  max-width: 54ch;
+  margin: 20px auto 0;
+  color: var(--tk-ink-soft);
+  font-size: 1.125rem;
+  text-wrap: pretty;
+}
+
+.tk-lead code {
+  color: var(--tk-carbon);
+  font-size: 0.9em;
+}
+
+.tk-h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.tk-muted {
+  color: var(--tk-ink-soft);
+}
+
+/* Matte spheres that float behind a scene and drift with the scroll, lit from the upper right
+   like the one in the hero. The last stop is the light the page throws back onto the far edge. */
+.tk-rings {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.tk-rings i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--d);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background-image: radial-gradient(
+    circle farthest-side at 66% 24%,
+    var(--tk-white) 0% 12%,
+    var(--tk-pearl-lit) 36%,
+    var(--tk-pearl-mid) 60%,
+    var(--tk-pearl-core) 90%,
+    var(--tk-pearl-mid) 100%
+  );
+}
+
+/* ---------- Window: the framed panel every scene is built around ---------- */
+
+/* A translucent frame around one solid pane. Nothing inside the pane is boxed again. */
+.tk-window {
+  padding: 12px;
+  border: var(--glass-edge);
+  border-radius: var(--radius-lg);
+  background-color: var(--glass);
+  box-shadow: var(--shadow-float);
+}
+
+.tk-window__pane {
+  min-width: 0;
+  overflow: clip;
+  border: var(--line);
+  border-radius: var(--radius-md);
+  background-color: color-mix(in srgb, var(--tk-white) 55%, var(--tk-porcelain));
+}
+
+.tk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 22px;
+  border-bottom: var(--line);
+}
+
+.tk-bar .tk-num {
+  white-space: nowrap;
+}
+
+.tk-pad {
+  padding: 24px;
+}
+
+/* ---------- Navigation: floats over the page, no bar ---------- */
+
+.tk-nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+  height: var(--nav-h);
+  padding-inline: var(--gutter);
+}
+
+/* A veil of blur so panels passing underneath never fight the links. */
+.tk-nav::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -28px;
+  z-index: -1;
+  background-image: linear-gradient(color-mix(in srgb, var(--tk-page) 82%, transparent) 30%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(#000 45%, transparent);
+  mask-image: linear-gradient(#000 45%, transparent);
+  pointer-events: none;
+}
+
+.tk-nav__brand {
+  display: inline-flex;
+  justify-self: start;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tk-nav__links {
+  display: flex;
+  gap: clamp(18px, 2.4vw, 34px);
+}
+
+.tk-nav__link {
+  display: inline-grid;
+  padding-block: 8px;
+  color: var(--tk-ink-soft);
+  font-size: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 160ms var(--ease-out);
+}
+
+/* Reserve the bold width so the row never shifts when the active link changes. */
+.tk-nav__link::after {
+  content: attr(data-label);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+}
+
+.tk-nav__link:hover {
+  color: var(--tk-carbon);
+}
+
+.tk-nav__link[aria-current='true'] {
+  color: var(--tk-carbon);
+  font-weight: 600;
+}
+
+.tk-nav__actions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 10px;
+}
+
+/* The section list as a menu, for screens too narrow for the row of links. */
+.tk-nav__more {
+  display: none;
+}
+
+.tk-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--tk-slate);
+}
+
+.tk-dot--up {
+  background-color: var(--tk-up);
+}
+
+.tk-dot--down {
+  background-color: var(--tk-down);
+}
+
+.tk-menu {
+  position: relative;
+}
+
+.tk-menu summary {
+  list-style: none;
+}
+
+.tk-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.tk-menu__panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 2;
+  display: grid;
+  gap: 10px;
+  min-width: 230px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background-color: var(--tk-white);
+  box-shadow: var(--shadow-float);
+  font-size: 14px;
+}
+
+.tk-menu__panel > a {
+  padding: 8px 4px;
+  text-decoration: none;
+}
+
+.tk-menu__panel > a[aria-current='true'] {
+  font-weight: 600;
+}
+
+/* ---------- Controls ---------- */
+
+/* Default button: a white pill, lifted a little off the page. */
+.tk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background-color: var(--tk-white);
+  box-shadow: var(--shadow-pill);
+  color: var(--tk-carbon);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease-out),
+    translate 120ms var(--ease-out);
+}
+
+.tk-btn:hover:not(:disabled, .tk-btn--primary, .tk-btn--up, .tk-btn--down) {
+  background-color: var(--tk-wash);
+}
+
+.tk-btn:active {
+  translate: 0 1px;
+}
+
+.tk-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  translate: none;
+}
+
+.tk-btn--primary {
+  background-color: var(--tk-cobalt);
+  box-shadow: var(--shadow-action);
+  color: var(--tk-white);
+}
+
+.tk-btn--primary:hover {
+  background-color: var(--tk-cobalt-press);
+}
+
+.tk-btn--up {
+  background-color: var(--tk-up);
+  color: var(--tk-carbon);
+}
+
+.tk-btn--down {
+  background-color: var(--tk-down);
+  color: var(--tk-porcelain);
+}
+
+.tk-btn--sm {
+  min-height: 36px;
+  padding: 0 16px;
+  border-color: var(--tk-hair);
+  box-shadow: none;
+  font-size: 13.5px;
+}
+
+.tk-btn--block {
+  width: 100%;
+}
+
+@media (pointer: coarse) {
+  .tk-btn--sm {
+    min-height: 42px;
+  }
+}
+
+.tk-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tk-cobalt);
+  text-decoration: underline;
+}
+
+.tk-link:hover {
+  color: var(--tk-cobalt-press);
+}
+
+.tk-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.tk-seg {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 3px;
+  padding: 4px;
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  background-color: var(--tk-track);
+}
+
+.tk-seg__btn {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--tk-ink-soft);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+
+.tk-seg__btn:hover {
+  color: var(--tk-carbon);
+}
+
+.tk-seg__btn[aria-pressed='true'] {
+  background-color: var(--tk-white);
+  box-shadow: var(--shadow-pill);
+  color: var(--tk-carbon);
+}
+
+/* A side keeps its colour as a dot, so the control stays as quiet as the rest. */
+.tk-seg__btn[data-tone]::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background-color: var(--tk-titanium);
+  transition: background-color 160ms var(--ease-out);
+}
+
+.tk-seg__btn[aria-pressed='true'][data-tone='up']::before {
+  background-color: var(--tk-up);
+}
+
+.tk-seg__btn[aria-pressed='true'][data-tone='down']::before {
+  background-color: var(--tk-down);
+}
+
+.tk-field {
+  display: grid;
+  gap: 6px;
+}
+
+.tk-label {
+  color: var(--tk-ink-soft);
+  font-size: 13.5px;
+}
+
+.tk-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 16px;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--tk-white);
+  font-size: 15px;
+  transition: border-color 160ms var(--ease-out);
+}
+
+.tk-input:hover {
+  border-color: var(--tk-slate);
+}
+
+.tk-input:focus-visible {
+  border-color: var(--tk-cobalt);
+}
+
+.tk-input--sm {
+  width: 104px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-xs);
+  font-size: 14px;
+}
+
+select.tk-input {
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2364748B' stroke-width='1.5'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+}
+
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--tk-cobalt);
+}
+
+.tk-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tk-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--tk-ink-soft);
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 160ms var(--ease-out);
+}
+
+.tk-tab:hover {
+  color: var(--tk-carbon);
+}
+
+.tk-tab[aria-selected='true'] {
+  background-color: var(--tk-white);
+  box-shadow: var(--shadow-pill);
+  color: var(--tk-carbon);
+  font-weight: 500;
+}
+
+/* ---------- Data ---------- */
+
+.tk-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1px;
+  margin: 0;
+  border-bottom: var(--line);
+  background-color: var(--tk-hair);
+}
+
+.tk-facts > div {
+  padding: 18px 22px;
+  background-color: color-mix(in srgb, var(--tk-white) 55%, var(--tk-porcelain));
+}
+
+.tk-facts dt {
+  color: var(--tk-ink-soft);
+  font-size: 13px;
+}
+
+.tk-facts dd {
+  margin: 4px 0 0;
+  font-family: var(--font-mono);
+  font-size: 15.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.tk-table-wrap {
+  overflow-x: auto;
+}
+
+.tk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.tk-table th {
+  padding: 10px 12px;
+  border-bottom: var(--line);
+  color: var(--tk-ink-soft);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tk-table td {
+  padding: 12px;
+  border-bottom: var(--line);
+  vertical-align: middle;
+}
+
+.tk-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.tk-table .r {
+  text-align: right;
+}
+
+.tk-table th:first-child,
+.tk-table td:first-child {
+  padding-left: 0;
+}
+
+.tk-table th:last-child,
+.tk-table td:last-child {
+  padding-right: 0;
+}
+
+.tk-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.tk-tag {
+  display: inline-block;
+  padding: 2px 9px;
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--tk-ink-soft);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+/* A line of status inside a panel. Only a confirmation or a warning gets a tinted box. */
+.tk-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 14px;
+}
+
+.tk-note--ok,
+.tk-note--warn {
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+}
+
+.tk-note--ok {
+  background-color: var(--tk-up-wash);
+}
+
+.tk-note--warn {
+  background-color: var(--tk-down-wash);
+}
+
+.tk-note pre {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 11.5px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tk-notes {
+  display: grid;
+  gap: 8px;
+  padding: 14px 22px;
+  border-bottom: var(--line);
+}
+
+.tk-toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  z-index: 90;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 13px 22px;
+  border-radius: var(--radius-md);
+  background-color: var(--tk-carbon);
+  box-shadow: var(--shadow-float);
+  color: var(--tk-porcelain);
+  font-size: 14px;
+  translate: -50% 0;
+}
+
+.tk-sum {
+  display: grid;
+  gap: 8px;
+  padding-block: 14px;
+  border-block: var(--line);
+  font-size: 14px;
+}
+
+.tk-sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tk-sum span {
+  color: var(--tk-ink-soft);
+}
+
+.tk-sum strong {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tk-code {
+  margin: 0;
+  padding: 14px 18px;
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  background-color: var(--tk-wash);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tk-figure {
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Stage: the water the first two scenes sit on ---------- */
+
+.tk-stage {
+  position: relative;
+  /* The sphere: its size, and how far down the screen its centre sits. */
+  --orb: clamp(180px, min(22vw, 38svh), 340px);
+  --orb-y: 64svh;
+}
+
+.tk-water {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: 100svh;
+  pointer-events: none;
+}
+
+/* Where the water scrolls away with the hero, it thins out before its lower edge. */
+.tk-water canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  -webkit-mask-image: linear-gradient(#000 80%, transparent);
+  mask-image: linear-gradient(#000 80%, transparent);
+}
+
+/* The shader draws the sphere; this box only tells it where. It shows itself, as a plain
+   shaded disc, where the browser has no WebGL. */
+.tk-orb {
+  position: absolute;
+  left: 50%;
+  top: var(--orb-y);
+  width: var(--orb);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  visibility: hidden;
+  background-image: radial-gradient(
+    circle farthest-side at 66% 24%,
+    var(--tk-white) 0% 12%,
+    var(--tk-pearl-lit) 36%,
+    var(--tk-pearl-mid) 60%,
+    var(--tk-pearl-core) 90%,
+    var(--tk-pearl-mid) 100%
+  );
+  box-shadow: 0 calc(var(--orb) * 0.06) calc(var(--orb) * 0.12) calc(var(--orb) * -0.04)
+    color-mix(in srgb, var(--tk-shade) 40%, transparent);
+}
+
+.tk-water[data-flat] canvas {
+  display: none;
+}
+
+.tk-water[data-flat] .tk-orb {
+  visibility: visible;
+}
+
+/* ---------- Hero ---------- */
+
+.tk-hero {
+  position: relative;
+  z-index: 1;
+}
+
+.tk-hero__pin {
+  position: relative;
+  height: 100svh;
+  min-height: 520px;
+}
+
+.tk-hero__copy {
+  padding: 20svh var(--gutter) 0;
+  text-align: center;
+}
+
+/* The pill pressed into the sphere: the same white, a shade lighter. */
+.tk-hero__cta {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--orb-y) + var(--orb) * 0.13);
+  display: grid;
+  place-items: center;
+  min-width: min(var(--orb) * 0.76, 230px);
+  min-height: 48px;
+  padding: 0 26px;
+  border: 1px solid color-mix(in srgb, var(--tk-white) 80%, transparent);
+  border-radius: var(--radius-pill);
+  background-color: color-mix(in srgb, var(--tk-white) 50%, transparent);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--tk-shade) 5%, transparent),
+    0 14px 26px -16px color-mix(in srgb, var(--tk-shade) 36%, transparent);
+  color: var(--tk-carbon);
+  font-size: clamp(0.9375rem, 1.25vw, 1.0625rem);
+  text-decoration: none;
+  white-space: nowrap;
+  translate: -50% -50%;
+  transition: background-color 200ms var(--ease-out);
+}
+
+.tk-hero__cta:hover {
+  background-color: var(--tk-white);
+}
+
+.tk-hero__more,
+.tk-hero__net {
+  position: absolute;
+  bottom: max(22px, 4.5svh);
+  margin: 0;
+}
+
+.tk-hero__more {
+  left: 50%;
+  padding: 6px 10px;
+  font-size: 15px;
+  text-decoration: none;
+  translate: -50% 0;
+}
+
+.tk-hero__more:hover {
+  text-decoration: underline;
+}
+
+.tk-hero__net {
+  left: var(--gutter);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 6px;
+  color: var(--tk-ink-soft);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* ---------- Calculator: one question, one glass panel with the answer ---------- */
+
+.tk-ask {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+  padding: calc(var(--nav-h) + 32px) var(--gutter) clamp(72px, 12vh, 132px);
+}
+
+.tk-ask__inner {
+  width: min(100%, 1040px);
+  margin-inline: auto;
+}
+
+.tk-ask__q {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 2.5vw, 2.125rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* The answer sits on a hairline, like a prompt waiting to be typed into. */
+.tk-ask__line {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 10px;
+  padding-bottom: 16px;
+}
+
+.tk-ask__line::after {
+  content: '';
+  position: absolute;
+  inset: auto -5% 0;
+  height: 1px;
+  background-image: linear-gradient(90deg, transparent, var(--tk-white) 10% 90%, transparent);
+}
+
+.tk-ask__input {
+  field-sizing: content;
+  width: 5.4ch;
+  min-width: 3ch;
+  max-width: 9ch;
+  padding: 2px 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background-color: transparent;
+  font-family: var(--font-mono);
+  font-size: clamp(1.5rem, 2.5vw, 2.125rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  transition: background-color 160ms var(--ease-out);
+}
+
+.tk-ask__input:hover,
+.tk-ask__input:focus-visible {
+  background-color: var(--glass);
+}
+
+.tk-ask__unit {
+  margin-right: auto;
+  color: var(--tk-ink-soft);
+  font-size: 1.0625rem;
+}
+
+.tk-ask .tk-window {
+  margin-top: 28px;
+}
+
+/* The answer: what the hedge costs on the left, what it does to the week on the right. */
+.tk-quote {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+}
+
+.tk-quote__buy {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 26px;
+  border-right: var(--line);
+}
+
+.tk-quote__buy p {
+  margin: 0;
+  font-size: 14.5px;
+}
+
+.tk-quote__pay {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+  font-size: 13.5px;
+}
+
+.tk-quote__pay .tk-figure {
+  font-size: 2rem;
+}
+
+.tk-quote__out {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+  padding: 14px 26px 26px;
+}
+
+.tk-quote__out td:first-child span {
+  display: block;
+  font-size: 13px;
+}
+
+.tk-quote__out p {
+  max-width: 62ch;
+  margin: 0;
+  font-size: 14px;
+}
+
+.tk-quote__out p strong {
+  color: var(--tk-carbon);
+}
+
+/* ---------- How it works ---------- */
+
+.tk-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px;
+  border-bottom: var(--line);
+  background-color: var(--tk-track);
+}
+
+.tk-step {
+  display: grid;
+  gap: 2px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--tk-ink-soft);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 200ms var(--ease-out),
+    color 200ms var(--ease-out);
+}
+
+.tk-step:hover {
+  color: var(--tk-carbon);
+}
+
+.tk-step[aria-selected='true'] {
+  background-color: var(--tk-white);
+  box-shadow: var(--shadow-pill);
+  color: var(--tk-carbon);
+}
+
+.tk-step__n {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.tk-step[aria-selected='true'] .tk-step__n {
+  color: var(--tk-cobalt);
+}
+
+.tk-step__t {
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.tk-how {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+}
+
+.tk-how > * {
+  padding: clamp(22px, 3vw, 40px);
+}
+
+.tk-how__sim {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  border-left: var(--line);
+}
+
+.tk-how__text p {
+  max-width: 46ch;
+  margin: 12px 0 20px;
+}
+
+.tk-split {
+  display: flex;
+  gap: 3px;
+  height: 16px;
+}
+
+.tk-split > * {
+  min-width: 16px;
+  border-radius: var(--radius-pill);
+}
+
+.tk-split__up {
+  background-color: var(--tk-up);
+  transition: flex-basis 220ms var(--ease-out);
+}
+
+.tk-split__down {
+  flex: 1;
+  background-color: var(--tk-down);
+}
+
+.tk-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.tk-pair > div {
+  display: grid;
+  gap: 2px;
+}
+
+.tk-pair > div:last-child {
+  justify-items: end;
+  text-align: right;
+}
+
+.tk-rule {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: var(--line);
+  color: var(--tk-ink-soft);
+  font-size: 13.5px;
+}
+
+/* ---------- Market ---------- */
+
+.tk-market {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 392px;
+}
+
+.tk-board {
+  display: grid;
+  gap: 30px;
+  align-content: start;
+  min-width: 0;
+  padding: 26px;
+  border-right: var(--line);
+}
+
+.tk-board > div {
+  min-width: 0;
+}
+
+.tk-board__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 6px;
+}
+
+.tk-order {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  padding: 26px;
+}
+
+.tk-settled {
+  margin-top: 32px;
+  padding-inline: 12px;
+}
+
+.tk-settled ul {
+  display: grid;
+  margin: 12px 0 0;
+  padding: 0;
+  border-top: var(--line);
+  list-style: none;
+}
+
+.tk-settled li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 24px;
+  padding-block: 14px;
+  border-bottom: var(--line);
+  font-size: 14.5px;
+}
+
+/* ---------- Portfolio ---------- */
+
+.tk-position {
+  display: grid;
+  gap: 20px;
+  padding: 26px;
+  border-bottom: var(--line);
+}
+
+.tk-position:last-child {
+  border-bottom: 0;
+}
+
+.tk-position__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 20px;
+}
+
+.tk-holdings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1px;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background-color: var(--tk-hair);
+}
+
+.tk-holdings > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 16px 18px;
+  background-color: var(--tk-white);
+}
+
+.tk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+}
+
+.tk-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tk-empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: clamp(48px, 8vw, 96px) 24px;
+  text-align: center;
+}
+
+.tk-empty p {
+  max-width: 52ch;
+  margin: 0;
+  color: var(--tk-ink-soft);
+}
+
+/* ---------- Price transparency: the one dark panel on the page ---------- */
+
+.tk-term {
+  background-color: var(--tk-carbon);
+  color: var(--tk-porcelain);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.75;
+}
+
+.tk-term__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--tk-night-line);
+  color: var(--tk-night-soft);
+  font-size: 12.5px;
+}
+
+.tk-term__body {
+  display: grid;
+  gap: 2px;
+  padding: 26px 22px;
+}
+
+.tk-term__row {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.tk-term__row > :first-child {
+  color: var(--tk-night-soft);
+}
+
+.tk-term__row > :last-child {
+  overflow-wrap: anywhere;
+}
+
+.tk-term__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 16px 22px;
+  border-top: 1px solid var(--tk-night-line);
+  font-family: var(--font-body);
+}
+
+/* On the dark panel the main button turns white, as the pills do everywhere else. */
+.tk-term .tk-link {
+  color: var(--tk-night-cobalt);
+}
+
+.tk-term :focus-visible {
+  outline-color: var(--tk-porcelain);
+}
+
+.tk-term ::selection {
+  background-color: var(--tk-porcelain);
+  color: var(--tk-carbon);
+}
+
+.tk-term .tk-tab {
+  color: var(--tk-night-soft);
+}
+
+.tk-term .tk-tab:hover {
+  color: var(--tk-porcelain);
+}
+
+.tk-term .tk-tab[aria-selected='true'] {
+  background-color: var(--tk-night-line);
+  box-shadow: none;
+  color: var(--tk-porcelain);
+}
+
+.tk-providers {
+  padding: 0 26px;
+}
+
+.tk-providers summary {
+  padding-block: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tk-providers summary:hover {
+  color: var(--tk-cobalt);
+}
+
+.tk-providers p {
+  max-width: 68ch;
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.tk-providers[open] {
+  padding-bottom: 18px;
+}
+
+/* ---------- Closing ---------- */
+
+.tk-close {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 88px);
+  align-items: start;
+}
+
+.tk-close .tk-scene__head {
+  margin: 0 0 28px;
+  text-align: left;
+}
+
+.tk-close .tk-lead {
+  margin-inline: 0;
+}
+
+.tk-ledger {
+  display: grid;
+  margin: 0;
+  border-top: var(--line);
+  font-size: 14.5px;
+}
+
+.tk-ledger > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 20px;
+  padding-block: 12px;
+  border-bottom: var(--line);
+}
+
+.tk-ledger dt {
+  color: var(--tk-ink-soft);
+}
+
+.tk-ledger dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.tk-stack {
+  display: grid;
+  gap: 24px;
+}
+
+.tk-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 28px;
+  margin-top: clamp(64px, 10vh, 112px);
+  padding-top: 24px;
+  border-top: var(--line);
+  color: var(--tk-ink-soft);
+  font-size: 13.5px;
+}
+
+/* ---------- Wallet dialog ---------- */
+
+.tk-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background-color: color-mix(in srgb, var(--tk-shade) 34%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.tk-modal {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 480px);
+  padding: 28px;
+  border: var(--glass-edge);
+  border-radius: var(--radius-lg);
+  background-color: color-mix(in srgb, var(--tk-white) 70%, var(--tk-porcelain));
+  box-shadow: var(--shadow-float);
+}
+
+.tk-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tk-modal p {
+  margin: 0;
+  color: var(--tk-ink-soft);
+  font-size: 14px;
+}
+
+.tk-modal > .tk-btn {
+  justify-content: space-between;
+  min-height: 56px;
+}
+
+/* ---------- Motion ---------- */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* The stage pins: the water stays put while the hero lets go of the screen and the
+       calculator rises over the ripples. Without this the water simply scrolls with the hero. */
+    .tk-water {
+      position: sticky;
+      inset: 0 auto auto;
+      margin-bottom: -100svh;
+    }
+
+    .tk-water canvas {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+
+    .tk-hero {
+      height: 170svh;
+    }
+
+    .tk-hero__pin {
+      position: sticky;
+      top: 0;
+    }
+
+    .tk-hero__pin > * {
+      animation: tk-hero-out linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 46vh;
+    }
+
+    /* The sphere swells until it fills the frame: the shader does that from the scroll position.
+       The plain disc that stands in for it without WebGL just fades. */
+    .tk-orb {
+      animation: tk-fade-out linear both;
+      animation-timeline: scroll(root);
+      animation-range: 2vh 46vh;
+    }
+
+    .tk-rings i {
+      animation: tk-drift linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+  }
+
+  /* Desktop only: on a phone the panels are taller than the screen and a cut would cover content being read. */
+  @media (prefers-reduced-motion: no-preference) and (min-width: 761px) {
+    .tk-window[data-cut] {
+      animation: linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+
+    .tk-window[data-cut='open'] {
+      animation-name: tk-cut-open;
+    }
+
+    .tk-window[data-cut='right'] {
+      animation-name: tk-cut-right;
+    }
+
+    .tk-window[data-cut='down'] {
+      animation-name: tk-cut-down;
+    }
+  }
+}
+
+@keyframes tk-hero-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-28px);
+  }
+}
+
+@keyframes tk-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The cuts end outside the panel so its shadow is not clipped once it has opened. */
+@keyframes tk-cut-open {
+  from {
+    clip-path: inset(0 16% 0 16% round var(--radius-lg));
+  }
+  to {
+    clip-path: inset(-120px -120px -120px -120px round var(--radius-lg));
+  }
+}
+
+@keyframes tk-cut-right {
+  from {
+    clip-path: inset(0 0 0 28% round var(--radius-lg));
+  }
+  to {
+    clip-path: inset(-120px -120px -120px -120px round var(--radius-lg));
+  }
+}
+
+@keyframes tk-cut-down {
+  from {
+    clip-path: inset(0 0 60% 0 round var(--radius-lg));
+  }
+  to {
+    clip-path: inset(-120px -120px -120px -120px round var(--radius-lg));
+  }
+}
+
+@keyframes tk-drift {
+  from {
+    translate: -50% calc(-50% + var(--drift, 90px));
+  }
+  to {
+    translate: -50% calc(-50% - var(--drift, 90px));
+  }
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1020px) {
+  .tk-nav {
+    grid-template-columns: 1fr auto;
+  }
+
+  .tk-nav__links {
+    display: none;
+  }
+
+  .tk-nav__more {
+    display: block;
+  }
+
+  .tk-market,
+  .tk-how,
+  .tk-quote,
+  .tk-close,
+  .tk-scene__head--split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tk-quote__buy {
+    border-right: 0;
+    border-bottom: var(--line);
+  }
+
+  .tk-board {
+    border-right: 0;
+    border-bottom: var(--line);
+  }
+
+  .tk-how__sim {
+    border-top: var(--line);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --nav-h: 64px;
+  }
+
+  .tk-window {
+    padding: 8px;
+    border-radius: 26px;
+  }
+
+  .tk-window__pane {
+    border-radius: 19px;
+  }
+
+  .tk-nav {
+    gap: 12px;
+  }
+
+  .tk-nav .tk-btn {
+    min-height: 40px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+
+  .tk-nav__actions {
+    gap: 8px;
+  }
+
+  /* The network line moves above the scroll cue, so the two never meet. */
+  .tk-hero__net {
+    left: 50%;
+    bottom: calc(max(22px, 4.5svh) + 34px);
+    translate: -50% 0;
+  }
+
+  /* Phone board: price, coupons and the button on one line, the seller on the line below. */
+  .tk-board .tk-table,
+  .tk-board .tk-table :is(thead, tbody) {
+    display: block;
+  }
+
+  .tk-board .tk-table tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr 84px;
+    align-items: center;
+    border-bottom: var(--line);
+  }
+
+  .tk-board .tk-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .tk-board .tk-table :is(th, td) {
+    padding-inline: 0;
+    border-bottom: 0;
+  }
+
+  .tk-board .tk-table :is(th, td):first-child:not([colspan]),
+  .tk-board .tk-table th:nth-child(4) {
+    display: none;
+  }
+
+  .tk-board .tk-table td[colspan] {
+    grid-column: 1 / -1;
+  }
+
+  .tk-board .tk-table td:nth-child(4) {
+    grid-area: 2 / 1 / 3 / 3;
+    padding-top: 0;
+  }
+
+  .tk-board .tk-table td:nth-child(5) {
+    grid-area: 1 / 3 / 3 / 4;
+  }
+
+  .tk-steps {
+    grid-template-columns: repeat(5, minmax(112px, 1fr));
+    overflow-x: auto;
+  }
+
+  .tk-term__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-bottom: 8px;
+  }
+
+  .tk-board,
+  .tk-order,
+  .tk-position,
+  .tk-quote__buy,
+  .tk-pad {
+    padding: 18px;
+  }
+
+  .tk-quote__out {
+    padding: 8px 18px 18px;
+  }
+
+  .tk-providers,
+  .tk-notes {
+    padding-inline: 18px;
+  }
+}
+
+@media (max-width: 560px) {
+  .tk-nav__wide {
+    display: none;
+  }
+
+  /* Phone: each outcome becomes a block, its three figures labelled and stacked on the right. */
+  .tk-quote__wide,
+  .tk-quote__out thead {
+    display: none;
+  }
+
+  .tk-quote__out .tk-table,
+  .tk-quote__out tbody {
+    display: block;
+  }
+
+  .tk-quote__out tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding-block: 14px;
+    border-bottom: var(--line);
+  }
+
+  .tk-quote__out .tk-table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .tk-quote__out td:first-child {
+    grid-row: span 3;
+  }
+
+  .tk-quote__out td[data-label]::before {
+    content: attr(data-label);
+    margin-right: 10px;
+    color: var(--tk-ink-soft);
+    font-family: var(--font-body);
+    font-size: 13px;
+  }
+}
