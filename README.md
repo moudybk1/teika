@@ -81,7 +81,7 @@ hash that checks it. What cannot be checked yet is listed under "What Is Unfinis
 
 | Judging criterion | Claim | How to check it |
 | --- | --- | --- |
-| **Working product (30)** | A full series runs from mint to redeem with one command and no secrets | `npm run demo` (about 3 minutes on testnet); on a clean machine: the `demo` job of the CI workflow, started by hand |
+| **Working product (30)** | A full series runs from mint to redeem with one command and no secrets | `npm run demo` (about 4 minutes on testnet); on a clean machine: the `demo` job of the CI workflow, started by hand |
 | | The three contracts are live on Stellar testnet | Contract IDs and Wasm hashes above |
 | | A real daily price is on-chain and matches the committed file | `npm run verify 2026-12-18`, **Verify in this browser** on the site's Transparency section, and the nightly verifier workflow |
 | | Buying, minting, selling, cancelling and merging work from the site. Settle and redeem use the same path but have not run on a real series yet | `npm run web`, then Connect wallet and create a throwaway testnet key |

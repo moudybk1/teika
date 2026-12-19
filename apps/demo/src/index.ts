@@ -93,7 +93,11 @@ async function waitForLedgerPeriod(
 ): Promise<number> {
   for (let attempt = 0; attempt < 90; attempt++) {
     const current = await oracle.currentPeriod();
-    if (current >= targetPeriod) {
+    if (current > targetPeriod) {
+      // The oracle only accepts a report for the period the ledger is in, so a missed one is final.
+      throw new Error(`Missed oracle period ${targetPeriod} (ledger is already in ${current}); run the demo again.`);
+    }
+    if (current === targetPeriod) {
       return current;
     }
     await new Promise((r) => setTimeout(r, 2000));
@@ -175,7 +179,10 @@ async function main() {
 
   const floor = 33_000_000n; // $3.30
   const cap = 43_000_000n; // $4.30
-  const startPeriod = (await oracle.currentPeriod()) + 1;
+  // The series starts a few periods ahead: creating it and the three trades below take four
+  // transactions (roughly 30s on a slow runner), and each report must then land inside its own period.
+  // ponytail: fixed headroom of 4 periods; raise it, or DEMO_PERIOD_SECS, if testnet gets slower.
+  const startPeriod = (await oracle.currentPeriod()) + 4;
 
   const csRes = await market.createSeries(andi.publicKey(), andiSign, {
     oracle: demoOracleDep.contractId,
