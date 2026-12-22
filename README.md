@@ -136,11 +136,15 @@ hash that checks it. What cannot be checked yet is listed under "What Is Unfinis
 - Unaudited hackathon contracts deployed strictly on Stellar Testnet with test dollars (`TUSD`).
 - Index tracks public on-demand list prices rather than negotiated private cluster discounts.
 - 50 offers per series board and 5 per address (`BoardFull`), without sybil resistance across many testnet accounts.
+- **The oracle's move guard can lock reporting.** A report whose median is more than 25% away from the last recorded one is rejected, however old that one is, and no admin function can override it. A real move of that size, or a smaller one after several unreported days, would block every later report until the oracle is redeployed.
+- **A series stays tradable after its last day.** Its payout is decided by then, but the contract takes trades until it settles, which on the fallback rule is three days later. The site says so on such a series, the bot withdraws its offers and the agent skips it; the contract itself does not stop the trade.
+- **Board slots and dust.** A take may leave an offer of any size, so tiny remainders can fill the 50 slots of a board, and `redeem` rounds down, which leaves fractions of a cent in the contract.
+- **`series.config.json` labels carry dates.** `npm run deploy -- --series-only` adds entries by label. A full `npm run deploy` creates every entry starting on the deploy day under those same dated labels, on a new oracle that knows none of the recorded days.
 - Single admin key (`create_series` and `set_reporter` only; no admin function touches user funds). It can stay in the Stellar CLI key store: set `ADMIN_IDENTITY` instead of `ADMIN_SECRET` (see `.env.example`).
 
 ## Incidents
 
-None recorded.
+- **19 to 21 Dec 2026: three days without a price.** The scheduled reporter ran, but the repository had no `REPORTER_SECRET` until 22 Dec, so every run stopped before reporting. The oracle only accepts a report for the current UTC day, so those days cannot be filled in. Series #0 and #1 settle by the fallback rule as a result. Since then the reporter has more daily slots, restores a day's files if a run loses them, and the bot runs even when a report fails.
 
 ---
 

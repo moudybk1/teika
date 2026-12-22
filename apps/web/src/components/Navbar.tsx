@@ -69,10 +69,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           <details className="tk-menu">
             <summary className="tk-btn tk-num">
               {shortAddr(wallet.publicKey)}
-              {tusdBalance !== null && <span className="tk-muted">{formatUsd(tusdBalance, 2)}</span>}
+              {tusdBalance !== null && <span className="tk-muted tk-nav__bal">{formatUsd(tusdBalance, 2)}</span>}
             </summary>
             <div className="tk-menu__panel">
               <span className="tk-muted">{wallet.label} · Stellar testnet</span>
+              {tusdBalance !== null && <span className="tk-num">{formatUsd(tusdBalance, 2)} TUSD</span>}
               <button type="button" className="tk-btn tk-btn--sm tk-btn--block" onClick={onFaucet} disabled={faucetBusy}>
                 {faucetBusy ? "Sending…" : "Get test dollars"}
               </button>

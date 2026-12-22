@@ -13,6 +13,30 @@ test("periodFromDate computes expected UTC day number for 2026-12-21", () => {
   assert.equal(periodFromDate("2026-12-21"), 20808);
 });
 
+test("periodFromDate refuses a date that is not on the calendar", () => {
+  assert.throws(() => periodFromDate("2026-11-31"), /Invalid UTC date/);
+  assert.throws(() => periodFromDate("2026-13-01"), /Invalid UTC date/);
+});
+
+test("computeDailyIndex drops the prices the oracle would drop ($0.50 to $20.00)", async () => {
+  const row = (provider: string, usd: string) =>
+    `2026-12-21,${provider},h100,80,${usd},on-demand,https://x.example,2026-12-21T08:00:00Z`;
+  const csv = [
+    "date,provider,gpu,vram_gb,usd_per_hr,kind,source_url,fetched_at",
+    row("alpha", "0.49"),
+    row("bravo", "0.50"),
+    row("charlie", "3.00"),
+    row("delta", "20.00"),
+    row("echo", "20.01"),
+  ].join("\n");
+  const res = await computeDailyIndex(new TextEncoder().encode(csv));
+  assert.deepEqual(
+    res.providers.map((p) => p.provider),
+    ["bravo", "charlie", "delta"],
+  );
+  assert.equal(res.medianUsd, "3.0000000");
+});
+
 test("parseUsdToScaled and formatScaledToUsd avoid float drift", () => {
   assert.equal(parseUsdToScaled("3.83"), 38_300_000n);
   assert.equal(parseUsdToScaled("9.796550569"), 97_965_505n);

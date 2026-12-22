@@ -33,8 +33,10 @@ async function main() {
 
   const period = await oracle.currentPeriod();
   const todayDate = dateFromPeriod(period);
+  const rawPath = path.join(ROOT, "data", "raw", `${todayDate}.csv`);
+  const indexPath = path.join(ROOT, "data", "index", `${todayDate}.json`);
   const existing = await oracle.get(period);
-  if (existing) {
+  if (existing && fs.existsSync(rawPath) && fs.existsSync(indexPath)) {
     console.log(
       `Oracle already has fixing for period ${period} (${todayDate}): median=$${(Number(existing.median) / 1e7).toFixed(7)}, sources=${existing.sources}. Exiting idempotently.`,
     );
@@ -57,24 +59,43 @@ async function main() {
     );
   }
 
-  const rawDir = path.join(ROOT, "data", "raw");
-  const indexDir = path.join(ROOT, "data", "index");
-  fs.mkdirSync(rawDir, { recursive: true });
-  fs.mkdirSync(indexDir, { recursive: true });
+  // The data files are the evidence for a fixing, so they are written only once the fixing is
+  // on-chain: a CSV with no fixing would fail the nightly verifier for good.
+  const isRecorded = (f: { evidenceHex: string } | null) =>
+    f?.evidenceHex.toLowerCase() === index.sha256.toLowerCase();
+  let reportTx = "";
+  if (existing) {
+    // Reported by an earlier run whose files never reached the repo (a rejected push, a timeout).
+    // The CSV does not change within a UTC day, so they can still be written from the same bytes.
+    if (!isRecorded(existing)) {
+      throw new Error(
+        `Period ${period} is on-chain with evidence ${existing.evidenceHex}, but today's CSV hashes to ${index.sha256}. Not writing files.`,
+      );
+    }
+    console.log(`Oracle already has the fixing for ${todayDate}; restoring its missing data files.`);
+  } else {
+    console.log(
+      `Reporting period ${period} with ${index.providers.length} providers, median $${index.medianUsd}, sha256=${index.sha256}...`,
+    );
+    try {
+      const txRes = await oracle.report(
+        reporterKp.publicKey(),
+        keypairSigner(reporterKp, passphrase),
+        period,
+        index.pricesScaled,
+        index.sha256,
+      );
+      reportTx = txRes.txHash;
+    } catch (err) {
+      // Waiting for a transaction can fail after it landed. Losing the files then loses the evidence.
+      if (!isRecorded(await oracle.get(period).catch(() => null))) throw err;
+      console.warn(`Report landed although waiting for it failed: ${(err as Error).message}`);
+    }
+  }
 
-  const rawPath = path.join(rawDir, `${todayDate}.csv`);
+  fs.mkdirSync(path.dirname(rawPath), { recursive: true });
+  fs.mkdirSync(path.dirname(indexPath), { recursive: true });
   fs.writeFileSync(rawPath, rawBuf);
-
-  console.log(
-    `Reporting period ${period} with ${index.providers.length} providers, median $${index.medianUsd}, sha256=${index.sha256}...`,
-  );
-  const txRes = await oracle.report(
-    reporterKp.publicKey(),
-    keypairSigner(reporterKp, passphrase),
-    period,
-    index.pricesScaled,
-    index.sha256,
-  );
 
   const record = {
     date: todayDate,
@@ -89,10 +110,9 @@ async function main() {
       fetched_at: p.fetched_at,
     })),
     median: index.medianUsd,
-    report_tx: txRes.txHash,
+    report_tx: reportTx,
   };
 
-  const indexPath = path.join(indexDir, `${todayDate}.json`);
   fs.writeFileSync(indexPath, JSON.stringify(record, null, 2) + "\n");
 
   if (fs.existsSync(path.join(ROOT, "apps", "web", "scripts", "sync-data.mjs"))) {
@@ -106,7 +126,7 @@ async function main() {
     console.warn(`Index chart was not redrawn: ${(err as Error).message}`);
   }
 
-  console.log(`Reported on-chain: ${explorerTxUrl(txRes.txHash)}`);
+  if (reportTx) console.log(`Reported on-chain: ${explorerTxUrl(reportTx)}`);
   console.log(`Saved raw snapshot: ${rawPath}`);
   console.log(`Saved derived JSON: ${indexPath}`);
 }

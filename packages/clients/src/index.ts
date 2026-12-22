@@ -185,7 +185,7 @@ const MARKET_ERROR_MESSAGES: Record<number, string> = {
   9: "BadOffer: Offer no longer exists or was already filled.",
   10: "NotOwner: You do not own this offer.",
   11: "PriceTooHigh: This offer changed or exceeds your maximum price.",
-  12: "BoardFull: Offer board is at its 50-offer cap.",
+  12: "BoardFull: This series' board has 50 offers, or you already have 5 open offers on it.",
 };
 
 export function decodeContractError(raw: string, contractType: "oracle" | "market" | "tusd" = "market"): string {
@@ -315,7 +315,15 @@ async function signSendWait<T>(
     networkPassphrase: ctx.networkPassphrase,
   });
   const signedTx = TransactionBuilder.fromXDR(signedXdr, ctx.networkPassphrase);
-  const sendRes = await ctx.server.sendTransaction(signedTx);
+  let sendRes = await ctx.server.sendTransaction(signedTx);
+  // TRY_AGAIN_LATER means the node did not queue it. The same signed transaction can be resent.
+  for (let i = 0; i < 3 && sendRes.status === "TRY_AGAIN_LATER"; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    sendRes = await ctx.server.sendTransaction(signedTx);
+  }
+  if (sendRes.status === "TRY_AGAIN_LATER") {
+    throw new Error("The network is busy and did not accept the transaction. Try again.");
+  }
 
   if (sendRes.status === "ERROR") {
     const rawErr = JSON.stringify(sendRes.errorResult ?? sendRes);
@@ -324,14 +332,18 @@ async function signSendWait<T>(
 
   const txHash = sendRes.hash;
   for (let i = 0; i < 45; i++) {
-    const txRes = await ctx.server.getTransaction(txHash);
-    if (txRes.status === rpc.Api.GetTransactionStatus.SUCCESS) {
+    // One failed poll says nothing about the transaction, which may still land: keep polling.
+    const txRes = await ctx.server.getTransaction(txHash).catch(() => null);
+    if (txRes?.status === rpc.Api.GetTransactionStatus.SUCCESS) {
       const retval = txRes.returnValue ? scValToNative(txRes.returnValue) : undefined;
       return { txHash, result: retval as T };
     }
-    if (txRes.status === rpc.Api.GetTransactionStatus.FAILED) {
-      const rawErr = JSON.stringify(txRes.resultXdr ?? txRes);
-      throw new ContractReadError(decodeContractError(rawErr, contractType), rawErr);
+    if (txRes?.status === rpc.Api.GetTransactionStatus.FAILED) {
+      // The result XDR carries no contract error code, so there is nothing to decode.
+      throw new ContractReadError(
+        "The transaction passed its check but failed on-chain, usually because the same offer or balance changed first. Try again.",
+        JSON.stringify(txRes.resultXdr ?? txRes),
+      );
     }
     await new Promise((r) => setTimeout(r, 1200));
   }
@@ -369,7 +381,8 @@ export async function invokeAndWait<T>(
     // An entry this call needs has expired from the ledger. Restore it first (one extra
     // signature), then run the call again. Not exercised on testnet: entries live for months.
     if (attempt === 0 && rpc.Api.isSimulationRestore(sim)) {
-      const restoreTx = new TransactionBuilder(account, {
+      // build() above already advanced `account`'s sequence, so the restore needs a fresh one.
+      const restoreTx = new TransactionBuilder(await ctx.server.getAccount(sourcePublicKey), {
         fee: (Number(BASE_FEE) + Number(sim.restorePreamble.minResourceFee)).toString(),
         networkPassphrase: ctx.networkPassphrase,
       })

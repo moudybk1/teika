@@ -363,7 +363,8 @@
 }
 
 .tk-btn--down {
-  background-color: var(--tk-down);
+  /* Pure coral under porcelain text is 4.45:1; a touch of carbon takes it past 4.5:1. */
+  background-color: color-mix(in srgb, var(--tk-down) 92%, var(--tk-carbon));
   color: var(--tk-porcelain);
 }
 
@@ -642,6 +643,11 @@ input[type='range'] {
   font-size: 14px;
 }
 
+/* The text takes the rest of the row, so a status dot never ends up alone on a line above it. */
+.tk-note > span:not(.tk-dot) {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
 .tk-note--ok,
 .tk-note--warn {
   padding: 12px 16px;
@@ -650,6 +656,10 @@ input[type='range'] {
 
 .tk-note--ok {
   background-color: var(--tk-up-wash);
+}
+/* Cobalt on the mint wash is 4.4:1; the pressed cobalt is 5.4:1. */
+.tk-note--ok .tk-link {
+  color: var(--tk-cobalt-press);
 }
 
 .tk-note--warn {
@@ -1422,8 +1432,12 @@ input[type='range'] {
 
 .tk-modal {
   display: grid;
+  /* minmax(0, …): the two wide buttons must wrap, not stretch the dialog past a phone's screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   width: min(100%, 480px);
+  max-height: 100%;
+  overflow-y: auto;
   padding: 28px;
   border: var(--glass-edge);
   border-radius: var(--radius-lg);
@@ -1445,8 +1459,12 @@ input[type='range'] {
 }
 
 .tk-modal > .tk-btn {
+  flex-wrap: wrap;
   justify-content: space-between;
   min-height: 56px;
+  padding-block: 10px;
+  white-space: normal;
+  text-align: left;
 }
 
 /* ---------- Motion ---------- */
@@ -1713,11 +1731,26 @@ input[type='range'] {
 }
 
 @media (max-width: 560px) {
+  /* Brand, Menu and the wallet pill do not fit one phone row; the balance moves into the menu. */
+  .tk-nav__bal {
+    display: none;
+  }
+  .tk-nav__actions {
+    gap: 6px;
+  }
+  .tk-nav__actions > .tk-menu > .tk-btn {
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+
   .tk-nav__wide {
     display: none;
   }
+}
 
-  /* Phone: each outcome becomes a block, its three figures labelled and stacked on the right. */
+/* The five-column outcome table needs about 640px. Below that each outcome becomes a block, its
+   three figures labelled and stacked on the right; the last column used to be clipped until 560px. */
+@media (max-width: 680px) {
   .tk-quote__wide,
   .tk-quote__out thead {
     display: none;

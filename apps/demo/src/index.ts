@@ -181,7 +181,7 @@ async function main() {
   const cap = 43_000_000n; // $4.30
   // The series starts a few periods ahead: creating it and the three trades below take four
   // transactions (roughly 30s on a slow runner), and each report must then land inside its own period.
-  // ponytail: fixed headroom of 4 periods; raise it, or DEMO_PERIOD_SECS, if testnet gets slower.
+  // ponytail: fixed headroom of 4 periods; raise it if testnet gets slower.
   const startPeriod = (await oracle.currentPeriod()) + 4;
 
   const csRes = await market.createSeries(andi.publicKey(), andiSign, {

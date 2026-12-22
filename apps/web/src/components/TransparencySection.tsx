@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { DeploymentsJson, OracleFixing } from "@teika/clients";
 import { formatUsd } from "../lib/format";
 import { buildClients, dataUrl, type DailyIndexFile } from "../lib/stellar";
@@ -48,12 +48,17 @@ export const TransparencySection: React.FC<TransparencySectionProps> = ({ deploy
     };
   }, [deployments, day?.period]);
 
+  // A result that arrives after the day was switched belongs to the other day: drop it.
+  const shownDate = useRef(selectedDate);
+  shownDate.current = selectedDate;
+
   const handleVerify = async () => {
     if (!day) return;
     setVerifying(true);
     setVerifyErr(null);
     try {
-      setVerified(await verifyRawCsvInBrowser(dataUrl(`data/raw/${day.date}.csv`), day.date));
+      const result = await verifyRawCsvInBrowser(dataUrl(`data/raw/${day.date}.csv`), day.date);
+      if (shownDate.current === day.date) setVerified(result);
     } catch (err) {
       setVerifyErr(err instanceof Error ? err.message : String(err));
     } finally {
@@ -158,7 +163,9 @@ export const TransparencySection: React.FC<TransparencySectionProps> = ({ deploy
                               ? "Match. The hash and the median computed here equal what the oracle stored."
                               : onChain
                                 ? "Mismatch. What this browser computed differs from the oracle."
-                                : "Nothing on-chain to compare with for this day."}
+                                : onChain === undefined
+                                  ? "Still reading the oracle. The comparison appears in a moment."
+                                  : "Nothing on-chain to compare with for this day."}
                           </span>
                         </div>
                       </>

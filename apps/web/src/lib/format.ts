@@ -9,6 +9,18 @@ export function formatUsd(scaled: bigint, decimals = 2): string {
   return `${neg ? "-" : ""}$${whole.toString()}.${shown}`;
 }
 
+/** A cost in dollars and cents, rounded up as the contract charges it: $0.495 is $0.50, never $0.49. */
+export function formatCost(scaled: bigint): string {
+  return formatUsd(scaled + 99_999n, 2);
+}
+
+/** Wallets reject with a plain { code, message } object, which String() turns into "[object Object]". */
+export function errorText(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === "object" && err !== null && "message" in err) return String(err.message);
+  return String(err);
+}
+
 /** A price with as many decimals as it needs (at least two). Never rounded, so $0.495 stays $0.495. */
 export function formatPrice(scaled: bigint): string {
   return formatUsd(scaled, 7).replace(/0{1,5}$/, "");
@@ -33,7 +45,7 @@ export function formatCoupons(scaled: bigint, decimals = 0): string {
 
 export function parseScaledDecimal(raw: string): bigint {
   const clean = raw.trim();
-  if (!/^\d+(\.\d+)?$/.test(clean)) {
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(clean)) {
     throw new Error(`Invalid numeric value: "${raw}"`);
   }
   const [w = "0", f = ""] = clean.split(".");

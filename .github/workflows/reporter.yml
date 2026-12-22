@@ -33,7 +33,9 @@ jobs:
         run: npm run report
       # The bot's fair price only moves when a fixing lands, so quoting right after the report is
       # enough. It also settles a series that just ended and writes the hash to deployments.json.
+      # It runs even when the report failed: a series still has to settle on a day with no price.
       - name: Refresh market-maker quotes and settle finished series
+        if: ${{ !cancelled() }}
         continue-on-error: true
         env:
           BOT_SECRET: ${{ secrets.BOT_SECRET }}
@@ -53,7 +55,12 @@ jobs:
             git config user.email "teika-reporter[bot]@users.noreply.github.com"
             git add data/ deployments.json
             git commit -m "chore(data): record daily H100 index snapshot"
-            git push
+            # The fixing is already on-chain, so its files must land even if main moved meanwhile.
+            for attempt in 1 2 3; do
+              git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+              sleep 5
+            done
+            exit 1
           else
             echo "No new snapshot changes to commit."
           fi

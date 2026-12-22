@@ -9,6 +9,8 @@ import {
 import {
   SCALE,
   dateFromUtcPeriod,
+  errorText,
+  formatCost,
   formatCoupons,
   formatPrice,
   formatUntil,
@@ -105,13 +107,13 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
   const sideOffers = offersFor(side);
   const available = sideOffers.reduce((acc, o) => acc + o.amount, 0n);
 
-  // What the cheapest offers would cost for this amount.
+  // What the cheapest offers would cost for this amount. Each take is rounded up, as the contract does.
   let left = amount;
   let fillCost = 0n;
   for (const off of sideOffers) {
     if (left <= 0n) break;
     const chunk = off.amount < left ? off.amount : left;
-    fillCost += (chunk * off.price) / SCALE;
+    fillCost += (chunk * off.price + SCALE - 1n) / SCALE;
     left -= chunk;
   }
   const filled = amount - left;
@@ -132,23 +134,23 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
   const todayHasFixing = Boolean(latestFixing && latestFixing.period === currentPeriod);
 
   // The result is shown only after the page has re-read the chain, so the note and the numbers agree.
+  // The page is re-read after a failure too: part of the action may have gone through (one of
+  // several takes, a mint before a refused listing), and a failed re-read is not a failed action.
   const run = async (fn: () => Promise<{ text: string; tx?: string } | void>) => {
     setBusy(true);
     setError(null);
     setDone(null);
+    let show = () => {};
     try {
       const result = await fn();
-      await onRefresh();
-      if (result) setDone(result);
+      if (result) show = () => setDone(result);
     } catch (err) {
-      setError(
-        err instanceof ContractReadError
-          ? { msg: err.message, raw: err.raw }
-          : { msg: err instanceof Error ? err.message : String(err) },
-      );
-    } finally {
-      setBusy(false);
+      show = () =>
+        setError(err instanceof ContractReadError ? { msg: err.message, raw: err.raw } : { msg: errorText(err) });
     }
+    await onRefresh().catch(() => {});
+    show();
+    setBusy(false);
   };
 
   const handleBuy = () =>
@@ -166,7 +168,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
         remaining -= chunk;
       }
       return {
-        text: `Bought ${formatCoupons(amount)} ${side} for ${formatUsd(fillCost, 2)} TUSD.`,
+        text: `Bought ${formatCoupons(amount)} ${side} for ${formatCost(fillCost)} TUSD.`,
         tx: lastTx,
       };
     });
@@ -234,9 +236,6 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
   const shortOfDollars = Boolean(wallet && tusdBalance !== null && need > 0n && tusdBalance < need);
   const shortOfOffers = tab === "buy" && amount > 0n && available < amount;
   const settled = bundles.filter((b) => b.series.status === "Settled");
-  const firstEnd = bundles.length
-    ? Math.min(...bundles.map((b) => b.series.firstPeriod + b.series.nPeriods - 1))
-    : null;
 
   const board = (s: SideName) => {
     const rows = offersFor(s);
@@ -362,11 +361,13 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                   <div className="tk-inline">
                     <span style={{ fontSize: 14 }}>
                       {isSettled
-                        ? `Settled at ${formatPrice(active.series.average)}`
+                        ? active.periodsCounted === 0
+                          ? "Settled with no recorded price: UP and DOWN each pay half"
+                          : `Settled at ${formatPrice(active.series.average)}`
                         : readyToSettle
                           ? "Ready to settle"
                           : ended
-                            ? `Waiting for the last fixing. Fallback rules apply in ${formatUntil((lastPeriod + GRACE_PERIODS) * 86400)}.`
+                            ? `Ended ${dateFromUtcPeriod(lastPeriod)} UTC without the prices a normal settlement needs. The fallback rule applies in ${formatUntil((lastPeriod + GRACE_PERIODS) * 86400)}.`
                             : `Open until ${dateFromUtcPeriod(lastPeriod)} UTC`}
                     </span>
                     {readyToSettle && (
@@ -376,7 +377,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                         disabled={busy}
                         onClick={wallet ? handleSettle : onOpenWalletModal}
                       >
-                        {busy ? "Settling…" : "Settle"}
+                        {busy ? "Waiting for Stellar…" : "Settle"}
                       </button>
                     )}
                   </div>
@@ -518,7 +519,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                           </div>
                           <div>
                             <span>Cost at the best prices</span>
-                            <strong className="tk-num">{formatUsd(fillCost, 2)} TUSD</strong>
+                            <strong className="tk-num">{formatCost(fillCost)} TUSD</strong>
                           </div>
                           {filled > 0n && (
                             <div>
@@ -562,11 +563,21 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                     {shortOfDollars && (
                       <div className="tk-note">
                         <span>
-                          You have {formatUsd(tusdBalance ?? 0n, 2)} TUSD, and this needs {formatUsd(need, 2)}.
+                          You have {formatUsd(tusdBalance ?? 0n, 2)} TUSD, and this needs {formatCost(need)}.
                         </span>
                         <button type="button" className="tk-btn tk-btn--sm" onClick={onFaucet} disabled={busy}>
                           Get test dollars
                         </button>
+                      </div>
+                    )}
+
+                    {ended && !isSettled && (
+                      <div className="tk-note tk-note--warn">
+                        <span className="tk-dot tk-dot--down" />
+                        <span>
+                          This series is past its last day, so what its coupons pay is already decided. Buying here no
+                          longer hedges a price.
+                        </span>
                       </div>
                     )}
 
@@ -580,7 +591,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                       <button
                         type="button"
                         className="tk-btn tk-btn--primary tk-btn--block"
-                        disabled={busy || amount <= 0n || shortOfOffers}
+                        disabled={busy || amount <= 0n || shortOfOffers || shortOfDollars}
                         onClick={handleBuy}
                       >
                         {busy ? "Waiting for Stellar…" : `Buy ${hoursInput || 0} ${side}`}
@@ -589,7 +600,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                       <button
                         type="button"
                         className="tk-btn tk-btn--primary tk-btn--block"
-                        disabled={busy || amount <= 0n}
+                        disabled={busy || amount <= 0n || shortOfDollars}
                         onClick={handleMint}
                       >
                         {busy ? "Waiting for Stellar…" : `Mint ${hoursInput || 0} pairs`}
@@ -656,9 +667,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
           <h3 className="tk-h3">Settled series</h3>
           {settled.length === 0 ? (
             <p className="tk-muted">
-              None yet.
-              {firstEnd !== null &&
-                ` The first series can be settled on ${dateFromUtcPeriod(firstEnd)} (UTC), once that day's price is recorded.`}
+              None yet. A series settles once its last day's price is recorded, or three days after it ends.
             </p>
           ) : (
             <ul>
@@ -668,7 +677,8 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                   <li key={b.series.id}>
                     <strong>{b.label}</strong>
                     <span className="tk-num">
-                      average {formatPrice(b.series.average)} · UP {formatPrice(b.series.payoutUp)} · DOWN{" "}
+                      {b.periodsCounted === 0 ? "no recorded price" : `average ${formatPrice(b.series.average)}`} · UP{" "}
+                      {formatPrice(b.series.payoutUp)} · DOWN{" "}
                       {formatPrice(b.series.cap - b.series.floor - b.series.payoutUp)}
                     </span>
                     {tx ? (

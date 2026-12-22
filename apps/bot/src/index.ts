@@ -71,20 +71,21 @@ async function runCycle(
   const botAddr = botKp.publicKey();
   const count = await market.seriesCount();
   const latestOracle = await oracle.latest();
+  const currentPeriod = await oracle.currentPeriod();
 
   console.log(`[Teika Market-Maker Bot] Running cycle for ${botAddr} across ${count} series...`);
 
-  for (let sid = 0; sid < count; sid++) {
+  const runSeries = async (sid: number) => {
     let series = await market.series(sid);
+    const last = series.firstPeriod + series.nPeriods - 1;
 
     // Settlement is open to anyone. The bot does it as soon as the contract allows: the last
     // day's fixing plus enough days, or three days after the end (same rule as market.settle).
     if (series.status === "Open") {
-      const last = series.firstPeriod + series.nPeriods - 1;
       const ready =
         ((await oracle.get(last)) !== null &&
           (await market.runningAverage(sid)).periodsCounted >= series.minPeriods) ||
-        (await oracle.currentPeriod()) >= last + 3;
+        currentPeriod >= last + 3;
       if (ready) {
         const res = await market.settle(botAddr, sign, sid);
         series = res.result;
@@ -96,22 +97,24 @@ async function runCycle(
     const board = await market.boardOffers(sid);
     const ownOffers = board.filter((o) => o.owner === botAddr);
 
-    if (series.status === "Settled") {
+    // Past its last day a series' payout is decided even before it settles, so a quote there
+    // only sells a known result at a markup. Pull the offers and wait for settlement.
+    if (series.status === "Settled" || currentPeriod > last) {
       for (const off of ownOffers) {
         const res = await market.cancel(botAddr, sign, off.id);
         console.log(
-          `[Teika Market-Maker Bot] Series #${sid} settled: cancelled offer #${off.id} (${explorerTxUrl(res.txHash)})`,
+          `[Teika Market-Maker Bot] Series #${sid} is past its window: cancelled offer #${off.id} (${explorerTxUrl(res.txHash)})`,
         );
       }
       const upBal = await market.balance(botAddr, sid, "UP");
       const downBal = await market.balance(botAddr, sid, "DOWN");
-      if (upBal > 0n || downBal > 0n) {
+      if (series.status === "Settled" && (upBal > 0n || downBal > 0n)) {
         const res = await market.redeem(botAddr, sign, sid);
         console.log(
           `[Teika Market-Maker Bot] Redeemed $${formatScaledToUsd(res.result, 2)} TUSD on series #${sid} (${explorerTxUrl(res.txHash)})`,
         );
       }
-      continue;
+      return;
     }
 
     // Cancel stale bot offers before quoting fresh spreads
@@ -166,16 +169,27 @@ async function runCycle(
     if (upBal >= PRICE_SCALE) {
       const pUp = await market.place(botAddr, sign, sid, "UP", askUp, upBal);
       console.log(
-        `[Teika Market-Maker Bot] Series #${sid} placed ${formatScaledToUsd(upBal, 0)} UP @ $${formatScaledToUsd(askUp, 2)} (offer #${pUp.result}: ${explorerTxUrl(pUp.txHash)})`,
+        `[Teika Market-Maker Bot] Series #${sid} placed ${formatScaledToUsd(upBal, 0)} UP @ $${formatScaledToUsd(askUp, 4)} (offer #${pUp.result}: ${explorerTxUrl(pUp.txHash)})`,
       );
     }
     if (downBal >= PRICE_SCALE) {
       const pDown = await market.place(botAddr, sign, sid, "DOWN", askDown, downBal);
       console.log(
-        `[Teika Market-Maker Bot] Series #${sid} placed ${formatScaledToUsd(downBal, 0)} DOWN @ $${formatScaledToUsd(askDown, 2)} (offer #${pDown.result}: ${explorerTxUrl(pDown.txHash)})`,
+        `[Teika Market-Maker Bot] Series #${sid} placed ${formatScaledToUsd(downBal, 0)} DOWN @ $${formatScaledToUsd(askDown, 4)} (offer #${pDown.result}: ${explorerTxUrl(pDown.txHash)})`,
       );
     }
+  };
+
+  let ok = true;
+  for (let sid = 0; sid < count; sid++) {
+    try {
+      await runSeries(sid);
+    } catch (err) {
+      ok = false;
+      console.error(`[Teika Market-Maker Bot] Series #${sid} failed; carrying on with the next one.`, err);
+    }
   }
+  return ok;
 }
 
 async function main() {
@@ -202,8 +216,11 @@ async function main() {
   const spreadScaled = 300_000n; // $0.03 per Section 4.8
 
   do {
-    await runCycle(botKp, deployments, targetInventory, spreadScaled);
-    if (once) break;
+    const ok = await runCycle(botKp, deployments, targetInventory, spreadScaled);
+    if (once) {
+      if (!ok) process.exitCode = 1;
+      break;
+    }
     console.log(`[Teika Market-Maker Bot] Sleeping ${Math.round(intervalMs / 1000)}s...`);
     await new Promise((r) => setTimeout(r, intervalMs));
   } while (!once);

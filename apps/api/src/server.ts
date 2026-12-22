@@ -247,6 +247,14 @@ export function createApiServer(deps: ApiDeps): http.Server {
 
       const isLatest = url.pathname === "/v1/index/latest";
       const dateMatch = url.pathname.match(/^\/v1\/index\/(\d{4}-\d{2}-\d{2})$/);
+      if (dateMatch) {
+        try {
+          periodFromDate(dateMatch[1]!);
+        } catch {
+          sendJson(res, 400, { error: `Not a calendar date: ${dateMatch[1]}` });
+          return;
+        }
+      }
       if (isLatest || dateMatch) {
         await (ready ??= x402.initialize().catch((err) => {
           ready = undefined;

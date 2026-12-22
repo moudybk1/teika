@@ -22,6 +22,8 @@ jobs:
       - run: npm run build:packages
       - name: Verify every recorded day against the on-chain oracle
         run: |
+          failed=0
           for f in data/raw/*.csv; do
-            node --experimental-strip-types apps/reporter/src/verify.ts "$(basename "$f" .csv)"
+            node --experimental-strip-types apps/reporter/src/verify.ts "$(basename "$f" .csv)" || failed=1
           done
+          exit $failed

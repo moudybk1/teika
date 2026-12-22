@@ -11,6 +11,7 @@ import {
   DEFAULT_PASSPHRASE,
   DEFAULT_RPC_URL,
   MarketContractClient,
+  OracleContractClient,
   TusdContractClient,
   createStellarContext,
   explorerTxUrl,
@@ -46,6 +47,9 @@ async function main() {
   const cfg = JSON.parse(
     fs.readFileSync(path.join(ROOT, "apps", "agent", "agent.config.json"), "utf8"),
   ) as AgentConfig;
+  if (!Number.isInteger(cfg.gpu_hours) || cfg.gpu_hours <= 0) {
+    throw new Error(`gpu_hours must be a whole number above zero, got ${cfg.gpu_hours}.`);
+  }
 
   const rpcUrl = process.env["STELLAR_RPC_URL"] || deployments.rpc_url || DEFAULT_RPC_URL;
   const passphrase =
@@ -126,33 +130,29 @@ async function main() {
     // Step 3: Size hedge and take cheapest matching offer on market contract inside spending cap
     const market = new MarketContractClient(ctx, deployments.contracts.market);
     const seriesCount = await market.seriesCount();
+    const currentPeriod = await new OracleContractClient(ctx, deployments.contracts.oracle).currentPeriod();
     const targetCoupons = BigInt(cfg.gpu_hours) * PRICE_SCALE;
     const capScaled = BigInt(Math.round(cfg.max_spend_tusd * 1e7));
 
     let chosenOffer: { id: number; seriesId: number; price: bigint; amount: bigint } | null = null;
     for (let sid = 0; sid < seriesCount; sid++) {
       const s = await market.series(sid);
-      if (s.status !== "Open") continue;
-      const board = await market.boardOffers(sid);
-      const matching = board
-        .filter((o) => o.side === cfg.side && o.amount >= targetCoupons)
-        .sort((a, b) => (a.price < b.price ? -1 : a.price > b.price ? 1 : 0));
-      if (matching[0]) {
-        chosenOffer = {
-          id: matching[0].id,
-          seriesId: sid,
-          price: matching[0].price,
-          amount: matching[0].amount,
-        };
-        break;
+      // Past its last day a series' payout is already decided, so a coupon there hedges nothing.
+      if (s.status !== "Open" || currentPeriod > s.firstPeriod + s.nPeriods - 1) continue;
+      for (const o of await market.boardOffers(sid)) {
+        if (o.side !== cfg.side || o.amount < targetCoupons) continue;
+        if (!chosenOffer || o.price < chosenOffer.price) {
+          chosenOffer = { id: o.id, seriesId: sid, price: o.price, amount: o.amount };
+        }
       }
     }
 
     if (!chosenOffer) {
-      throw new Error(`No open ${cfg.side} offer with >= ${cfg.gpu_hours} coupons available.`);
+      throw new Error(`No open ${cfg.side} offer with >= ${cfg.gpu_hours} coupons in a series still running.`);
     }
 
-    const totalCost = (targetCoupons * chosenOffer.price) / PRICE_SCALE;
+    // Rounded up, as the contract charges it.
+    const totalCost = (targetCoupons * chosenOffer.price + PRICE_SCALE - 1n) / PRICE_SCALE;
     if (totalCost > capScaled) {
       throw new Error(
         `Estimated hedge cost $${formatScaledToUsd(totalCost, 2)} exceeds max_spend_tusd=$${cfg.max_spend_tusd}`,
@@ -175,7 +175,7 @@ async function main() {
           gpu_hours: cfg.gpu_hours,
           series_id: chosenOffer.seriesId,
           offer_id: chosenOffer.id,
-          coupon_price_usd: formatScaledToUsd(chosenOffer.price, 2),
+          coupon_price_usd: formatScaledToUsd(chosenOffer.price, 4),
           total_cost_tusd: formatScaledToUsd(totalCost, 2),
           payment_hash: paymentHash,
           payment_explorer: explorerTxUrl(paymentHash),

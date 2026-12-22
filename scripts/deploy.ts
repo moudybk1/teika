@@ -46,7 +46,7 @@ function parseEnvFile(filePath: string): Record<string, string> {
   return out;
 }
 
-function ensureLocalKeys(envPath: string): {
+function ensureLocalKeys(envPath: string, adminOnly = false): {
   admin: Keypair;
   reporter: Keypair;
   bot: Keypair;
@@ -60,6 +60,14 @@ function ensureLocalKeys(envPath: string): {
     : process.env["ADMIN_SECRET"] || existing["ADMIN_SECRET"];
   const reporterSec = process.env["REPORTER_SECRET"] || existing["REPORTER_SECRET"];
   const botSec = process.env["BOT_SECRET"] || existing["BOT_SECRET"];
+
+  // Adding a series needs only the deployed market's admin. Generating keys here would replace
+  // .env with ones the contracts do not know.
+  if (adminOnly) {
+    if (!adminSec) throw new Error("ADMIN_SECRET or ADMIN_IDENTITY is required for --series-only.");
+    const key = Keypair.fromSecret(adminSec);
+    return { admin: key, reporter: key, bot: key };
+  }
 
   const admin = adminSec ? Keypair.fromSecret(adminSec) : Keypair.random();
   const reporter = reporterSec ? Keypair.fromSecret(reporterSec) : Keypair.random();
@@ -229,7 +237,7 @@ async function addSeries(ctx: ReturnType<typeof createStellarContext>, passphras
     console.log("Every series in series.config.json is already in deployments.json; nothing to create.");
     return;
   }
-  const { admin } = ensureLocalKeys(path.join(ROOT, ".env"));
+  const { admin } = ensureLocalKeys(path.join(ROOT, ".env"), true);
   await createSeries(ctx, passphrase, admin, dep.contracts, cfg.band, missing, (entry) => {
     dep.series.push(entry);
     // Written after every series, so a later failure keeps the ones that already exist on-chain.

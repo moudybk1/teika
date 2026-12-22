@@ -36,7 +36,8 @@ export interface DailyIndexResult {
 
 export function periodFromDate(dateStr: string, periodSecs = 86400): number {
   const ms = Date.parse(`${dateStr}T00:00:00Z`);
-  if (Number.isNaN(ms)) {
+  // Date.parse rolls 2026-11-31 over to 1 Dec, so a date must also survive the round trip.
+  if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== dateStr) {
     throw new Error(`Invalid UTC date string: ${dateStr}`);
   }
   return Math.floor(ms / 1000 / periodSecs);
@@ -222,6 +223,10 @@ export function computeOnChainMedian(pricesScaled: readonly bigint[]): bigint {
  * 4. Keep the lowest price per provider
  * 5. Convert each price to a 7-decimal integer, sorted by provider name
  */
+// The deployed oracle's min_price and max_price ($0.50 and $20.00), from series.config.json.
+export const ORACLE_MIN_PRICE = 5_000_000n;
+export const ORACLE_MAX_PRICE = 200_000_000n;
+
 export async function computeDailyIndex(
   rawBytes: Uint8Array,
   options?: { snapshotReferenceIso?: string; dateOverride?: string },
@@ -296,9 +301,11 @@ export async function computeDailyIndex(
     }
   }
 
-  const providers = [...bestByProvider.values()].sort((a, b) =>
-    a.provider < b.provider ? -1 : a.provider > b.provider ? 1 : 0,
-  );
+  // The oracle drops prices outside its bounds before taking the median, so the same ones are
+  // dropped here; otherwise the recorded median and source count could differ from the fixing.
+  const providers = [...bestByProvider.values()]
+    .filter((p) => p.priceScaled >= ORACLE_MIN_PRICE && p.priceScaled <= ORACLE_MAX_PRICE)
+    .sort((a, b) => (a.provider < b.provider ? -1 : a.provider > b.provider ? 1 : 0));
 
   if (providers.length === 0) {
     throw new Error("No valid H100 on-demand providers remained after Section 6.8 filtering");

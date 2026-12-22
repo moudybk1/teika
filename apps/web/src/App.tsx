@@ -13,7 +13,7 @@ import {
   type SeriesBundle,
   type WalletSession,
 } from "./lib/stellar";
-import { formatUsd } from "./lib/format";
+import { errorText, formatUsd } from "./lib/format";
 import { NAV_ITEMS, Navbar } from "./components/Navbar";
 import { HeroSection, Water } from "./components/HeroSection";
 import { LifecycleSection } from "./components/LifecycleSection";
@@ -29,7 +29,9 @@ export const App: React.FC = () => {
   const [chainState, setChainState] = useState<"loading" | "ok" | "error">("loading");
   const [bundles, setBundles] = useState<SeriesBundle[]>([]);
   const [history, setHistory] = useState<MarketHistory>({ settleTx: {}, bought: {} });
-  const [selectedSeriesId, setSelectedSeriesId] = useState<number>(() => getSavedSeriesId());
+  // null until a series is picked in this visit; see activeBundle for what shows before that.
+  const [selectedSeriesId, setSelectedSeriesId] = useState<number | null>(null);
+  const [savedSeriesId] = useState<number>(() => getSavedSeriesId());
   const [currentPeriod, setCurrentPeriod] = useState<number>(Math.floor(Date.now() / 1000 / 86400));
   const [latestFixing, setLatestFixing] = useState<{ period: number; fixing: OracleFixing } | null>(null);
   const [dates, setDates] = useState<string[]>([]);
@@ -100,6 +102,15 @@ export const App: React.FC = () => {
     return () => spy.disconnect();
   }, []);
 
+  // The countdowns, the board and "today" all move while the page sits open.
+  useEffect(() => {
+    if (!deployments) return;
+    const t = window.setInterval(() => {
+      if (document.visibilityState === "visible") refreshChain(deployments, wallet).catch(() => {});
+    }, 60_000);
+    return () => window.clearInterval(t);
+  }, [deployments, wallet, refreshChain]);
+
   useEffect(() => {
     if (!toast) return;
     const t = window.setTimeout(() => setToast(null), 7000);
@@ -115,13 +126,14 @@ export const App: React.FC = () => {
       setWalletModalOpen(true);
       return;
     }
+    if (faucetBusy) return;
     setFaucetBusy(true);
     try {
       const res = await buildClients(deployments).tusd.faucet(wallet.publicKey, wallet.signTransaction);
       setTusdBalance(res.result);
       setToast(`Test dollars sent. You now have ${formatUsd(res.result, 2)} TUSD.`);
     } catch (err) {
-      setToast(`The faucet did not go through: ${err instanceof Error ? err.message : String(err)}`);
+      setToast(`The faucet did not go through: ${errorText(err)}`);
     } finally {
       setFaucetBusy(false);
     }
@@ -134,9 +146,20 @@ export const App: React.FC = () => {
     document.getElementById("market")?.scrollIntoView();
   };
 
-  const activeBundle = bundles.find((b) => b.series.id === selectedSeriesId) ?? bundles[0] ?? null;
+  // A series past its last day has a decided payout and cannot hedge anything, so it is never the
+  // one shown first: the visitor's own pick wins, then their last pick if it is still running, then
+  // the first running series.
+  const running = (b: SeriesBundle) =>
+    b.series.status === "Open" && currentPeriod <= b.series.firstPeriod + b.series.nPeriods - 1;
+  const activeBundle =
+    bundles.find((b) => b.series.id === selectedSeriesId) ??
+    bundles.find((b) => b.series.id === savedSeriesId && running(b)) ??
+    bundles.find(running) ??
+    bundles[0] ??
+    null;
   const isOracleStale = Boolean(latestFixing && Date.now() / 1000 - latestFixing.fixing.reportedAt > 30 * 3600);
   const openWalletModal = () => setWalletModalOpen(true);
+  const closeWalletModal = useCallback(() => setWalletModalOpen(false), []);
 
   return (
     <>
@@ -148,6 +171,12 @@ export const App: React.FC = () => {
         onFaucet={handleFaucet}
         onOpenWalletModal={openWalletModal}
         onDisconnect={() => {
+          if (
+            wallet?.mode === "ephemeral" &&
+            !window.confirm("This throwaway key exists only in this tab. Disconnecting discards it and everything it holds.")
+          ) {
+            return;
+          }
           setWallet(null);
           setTusdBalance(null);
         }}
@@ -169,7 +198,7 @@ export const App: React.FC = () => {
           chainState={chainState}
           bundles={bundles}
           history={history}
-          selectedSeriesId={selectedSeriesId}
+          selectedSeriesId={activeBundle?.series.id ?? 0}
           onSelectSeries={(id) => {
             setSelectedSeriesId(id);
             saveSeriesId(id);
@@ -205,7 +234,7 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      <WalletModal open={walletModalOpen} onClose={() => setWalletModalOpen(false)} onConnected={setWallet} />
+      <WalletModal open={walletModalOpen} onClose={closeWalletModal} onConnected={setWallet} />
     </>
   );
 };

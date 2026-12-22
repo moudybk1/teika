@@ -53,7 +53,7 @@ jobs:
       # The web's wallet kit (1.9.5, latest 1.x) installs Trezor and WalletConnect packages that
       # carry open advisories. The site never imports them; this fails if that ever changes.
       - name: Web bundle ships none of the wallet kit's vulnerable packages
-        run: "! grep -liE 'trezor|protobufjs|walletconnect|toml-node' apps/web/dist/assets/*.js"
+        run: "ls apps/web/dist/assets/*.js > /dev/null && ! grep -liE 'trezor|protobufjs|walletconnect|toml-node' apps/web/dist/assets/*.js"
 
   # The end-to-end test on a clean machine: fresh checkout, Node 22.12, no secrets.
   # Started by hand (Actions -> CI -> Run workflow) because it sends real testnet transactions.

@@ -133,6 +133,11 @@ test("x402 API serves /health free, returns 402 with payment-required, and serve
     assert.equal(missing.status, 404);
     assert.equal(calls.settle, 1);
 
+    // A date that is not on the calendar -> 400, with or without payment, and nothing is charged
+    assert.equal((await fetch(`${base}/v1/index/2026-11-31`)).status, 400);
+    assert.equal((await pay("/v1/index/2026-13-01")).status, 400);
+    assert.equal(calls.settle, 1);
+
     // Terms the server never offered (recipient, asset, amount) are refused before the facilitator
     const verifiedSoFar = calls.verify;
     for (const forged of [
