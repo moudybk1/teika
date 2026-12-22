@@ -32,6 +32,16 @@
       "n_periods": 7,
       "min_periods": 5,
       "create_tx": "147f23e179aeecffea3c6f796531ec465d4ebc94bdeba1d06338e80a634ced63"
+    },
+    {
+      "id": 2,
+      "label": "H100 22-24 Dec (3-Day)",
+      "floor": "33000000",
+      "cap": "43000000",
+      "first_period": 20809,
+      "n_periods": 3,
+      "min_periods": 2,
+      "create_tx": "cca62427aced73bbb855d432d37a85cecf60428e8c8b597b8b9b91bc93843ac2"
     }
   ],
   "accounts": {

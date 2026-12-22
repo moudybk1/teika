@@ -24,6 +24,12 @@
       "first_period_offset_days": 0,
       "n_periods": 7,
       "min_periods": 5
+    },
+    {
+      "label": "H100 22-24 Dec (3-Day)",
+      "first_period_offset_days": 0,
+      "n_periods": 3,
+      "min_periods": 2
     }
   ]
 }

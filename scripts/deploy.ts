@@ -155,11 +155,99 @@ async function deployContract(
   return { contractId: String(retval), txHash };
 }
 
+type SeriesSpec = {
+  label: string;
+  first_period_offset_days: number;
+  n_periods: number;
+  min_periods: number;
+};
+
+type SeriesConfig = {
+  band: { floor: string; cap: string };
+  oracle: {
+    period_secs: number;
+    min_sources: number;
+    min_price: string;
+    max_price: string;
+    max_move_bps: number;
+  };
+  series: SeriesSpec[];
+};
+
+function readSeriesConfig(): SeriesConfig {
+  return JSON.parse(fs.readFileSync(path.join(ROOT, "series.config.json"), "utf8")) as SeriesConfig;
+}
+
+/** Creates one series per spec on the market contract, each starting `first_period_offset_days` from today (UTC). */
+async function createSeries(
+  ctx: ReturnType<typeof createStellarContext>,
+  passphrase: string,
+  admin: Keypair,
+  contracts: { oracle: string; market: string },
+  band: SeriesConfig["band"],
+  specs: SeriesSpec[],
+  onCreated: (entry: DeploymentsJson["series"][number]) => void,
+): Promise<void> {
+  const marketClient = new MarketContractClient(ctx, contracts.market);
+  const currPeriod = await new OracleContractClient(ctx, contracts.oracle).currentPeriod();
+  const adminSign = keypairSigner(admin, passphrase);
+
+  for (const spec of specs) {
+    const firstPeriod = currPeriod + spec.first_period_offset_days;
+    const res = await marketClient.createSeries(admin.publicKey(), adminSign, {
+      oracle: contracts.oracle,
+      floor: BigInt(band.floor),
+      cap: BigInt(band.cap),
+      firstPeriod,
+      nPeriods: spec.n_periods,
+      minPeriods: spec.min_periods,
+    });
+    onCreated({
+      id: res.result,
+      label: spec.label,
+      floor: band.floor,
+      cap: band.cap,
+      first_period: firstPeriod,
+      n_periods: spec.n_periods,
+      min_periods: spec.min_periods,
+      create_tx: res.txHash,
+    });
+    console.log(`  Series #${res.result} "${spec.label}" created: ${explorerTxUrl(res.txHash)}`);
+  }
+}
+
+/**
+ * `npm run deploy -- --series-only`: adds the series.config.json entries that deployments.json does
+ * not list yet (matched by label) to the contracts that are already deployed. Nothing is redeployed.
+ */
+async function addSeries(ctx: ReturnType<typeof createStellarContext>, passphrase: string): Promise<void> {
+  const depPath = path.join(ROOT, "deployments.json");
+  const dep = JSON.parse(fs.readFileSync(depPath, "utf8")) as DeploymentsJson;
+  const cfg = readSeriesConfig();
+  const missing = cfg.series.filter((spec) => !dep.series.some((d) => d.label === spec.label));
+  if (missing.length === 0) {
+    console.log("Every series in series.config.json is already in deployments.json; nothing to create.");
+    return;
+  }
+  const { admin } = ensureLocalKeys(path.join(ROOT, ".env"));
+  await createSeries(ctx, passphrase, admin, dep.contracts, cfg.band, missing, (entry) => {
+    dep.series.push(entry);
+    // Written after every series, so a later failure keeps the ones that already exist on-chain.
+    fs.writeFileSync(depPath, JSON.stringify(dep, null, 2) + "\n");
+  });
+  execSync("node apps/web/scripts/sync-data.mjs", { cwd: ROOT, stdio: "inherit" });
+}
+
 async function main() {
   const rpcUrl = process.env["STELLAR_RPC_URL"] || DEFAULT_RPC_URL;
   const passphrase = process.env["STELLAR_NETWORK_PASSPHRASE"] || DEFAULT_PASSPHRASE;
   const friendbotUrl = process.env["STELLAR_FRIENDBOT_URL"] || DEFAULT_FRIENDBOT_URL;
   const ctx = createStellarContext(rpcUrl, passphrase);
+
+  if (process.argv.includes("--series-only")) {
+    await addSeries(ctx, passphrase);
+    return;
+  }
 
   const wasmDir = path.join(ROOT, "target", "wasm32v1-none", "release");
   const tusdWasmPath = path.join(wasmDir, "teika_tusd.wasm");
@@ -200,24 +288,7 @@ async function main() {
   const oracleWasm = await uploadWasm(ctx.server, passphrase, admin, oracleWasmPath);
   const marketWasm = await uploadWasm(ctx.server, passphrase, admin, marketWasmPath);
 
-  const seriesCfg = JSON.parse(
-    fs.readFileSync(path.join(ROOT, "series.config.json"), "utf8"),
-  ) as {
-    band: { floor: string; cap: string };
-    oracle: {
-      period_secs: number;
-      min_sources: number;
-      min_price: string;
-      max_price: string;
-      max_move_bps: number;
-    };
-    series: Array<{
-      label: string;
-      first_period_offset_days: number;
-      n_periods: number;
-      min_periods: number;
-    }>;
-  };
+  const seriesCfg = readSeriesConfig();
 
   console.log("4/6 Deploying tusd, oracle, and market contracts...");
   const tusdDep = await deployContract(ctx.server, passphrase, admin, tusdWasm.hashBytes, []);
@@ -240,34 +311,16 @@ async function main() {
   console.log(`  market: ${marketDep.contractId} (${explorerTxUrl(marketDep.txHash)})`);
 
   console.log("5/6 Creating live series on market contract...");
-  const oracleClient = new OracleContractClient(ctx, oracleDep.contractId);
-  const marketClient = new MarketContractClient(ctx, marketDep.contractId);
-  const currPeriod = await oracleClient.currentPeriod();
-  const adminSign = keypairSigner(admin, passphrase);
   const deployedSeries: DeploymentsJson["series"] = [];
-
-  for (const spec of seriesCfg.series) {
-    const firstPeriod = currPeriod + spec.first_period_offset_days;
-    const res = await marketClient.createSeries(admin.publicKey(), adminSign, {
-      oracle: oracleDep.contractId,
-      floor: BigInt(seriesCfg.band.floor),
-      cap: BigInt(seriesCfg.band.cap),
-      firstPeriod,
-      nPeriods: spec.n_periods,
-      minPeriods: spec.min_periods,
-    });
-    deployedSeries.push({
-      id: res.result,
-      label: spec.label,
-      floor: seriesCfg.band.floor,
-      cap: seriesCfg.band.cap,
-      first_period: firstPeriod,
-      n_periods: spec.n_periods,
-      min_periods: spec.min_periods,
-      create_tx: res.txHash,
-    });
-    console.log(`  Series #${res.result} "${spec.label}" created: ${explorerTxUrl(res.txHash)}`);
-  }
+  await createSeries(
+    ctx,
+    passphrase,
+    admin,
+    { oracle: oracleDep.contractId, market: marketDep.contractId },
+    seriesCfg.band,
+    seriesCfg.series,
+    (entry) => deployedSeries.push(entry),
+  );
 
   console.log("6/6 Writing deployments.json and syncing web public assets...");
   const prevDeployments = fs.existsSync(path.join(ROOT, "deployments.json"))

@@ -9,7 +9,7 @@
 [![Nightly verifier](https://github.com/moudybk1/teika/actions/workflows/verify.yml/badge.svg)](https://github.com/moudybk1/teika/actions/workflows/verify.yml)
 [![CI](https://github.com/moudybk1/teika/actions/workflows/ci.yml/badge.svg)](https://github.com/moudybk1/teika/actions/workflows/ci.yml)
 
-**Fix your GPU price, one hour at a time.**
+**Fix your GPU price, one hour at a time.** · Live site: <https://moudybk1.github.io/teika/>
 
 Teika is a weekly, fully collateralized NVIDIA H100 GPU-hour price-lock market on **Stellar Testnet (Protocol 30)**. One coupon covers **1 GPU-hour** over a **$1.00** price band (`$3.30–$4.30` TUSD) with **zero margin, zero leverage, and zero liquidation**.
 
@@ -57,6 +57,7 @@ npm run demo
 - **TUSD Wasm SHA-256**: `bac7f91ef1be73c0dffdfe7dccf4d53d7ae967e902d55de90326ad64d44e0135`
 - **Series #0 (`H100 18-20 Dec (3-Day)`)**: [`1314b4f0...fd46`](https://stellar.expert/explorer/testnet/tx/1314b4f0396be4ee139ea8d63c70edf904c162a42dd8b75b7f5f7bd028d8fd46)
 - **Series #1 (`H100 18-24 Dec (Weekly)`)**: [`147f23e1...ed63`](https://stellar.expert/explorer/testnet/tx/147f23e179aeecffea3c6f796531ec465d4ebc94bdeba1d06338e80a634ced63)
+- **Series #2 (`H100 22-24 Dec (3-Day)`)**: [`cca62427...3ac2`](https://stellar.expert/explorer/testnet/tx/cca62427aced73bbb855d432d37a85cecf60428e8c8b597b8b9b91bc93843ac2)
 - **2026-12-18 Daily Report (`$3.7650000`, 22 sources)**: [`9c9e9722...d9ca`](https://stellar.expert/explorer/testnet/tx/9c9e9722eacbfd82434a675d3891cacf16fa4b44d25cdc62c4766ac1c0eed9ca) · CSV SHA-256 `d915b68179eaf798b79914d3962ebb3da2c16171c0f6f3498e751203ed0cbf19`
 - **Fast Demo Settlement (`$4.0300000`)**: [`d3f075f2...f7a2`](https://stellar.expert/explorer/testnet/tx/d3f075f2e03af230d404d356596ee1f800dbe9f387029bdb97e2c7ea11e9f7a2)
 - **x402 Agent Payment (`0.01 TUSD`, settled by the x402 facilitator)**: [`3f2c0a7e...4c7b`](https://stellar.expert/explorer/testnet/tx/3f2c0a7ec8d7e73f133747308b43d7b70502c9424aef8d84ce4c5b34a78c4c7b)
@@ -117,9 +118,9 @@ hash that checks it. What cannot be checked yet is listed under "What Is Unfinis
 
 ## What Is Unfinished
 
-- **No series has settled on real prices yet.** The 3-day series can be settled on 20 Dec 2026 (UTC), the weekly one on 24 Dec.
-- **The daily reporter is not automated yet.** The workflow exists (with a `BOT_SECRET` it also refreshes the bot's quotes and settles a finished series), but it needs this repository on GitHub with a `REPORTER_SECRET` secret. Until then `npm run report` is run by hand once per UTC day.
-- **Not hosted, no demo video (optional under the rules), not in the Stellar Registry.**
+- **No series has settled on real prices yet, and three days of prices are missing.** The scheduled reporter had no `REPORTER_SECRET` until 22 Dec 2026, and the oracle only accepts a report for the current UTC day, so 19, 20 and 21 Dec have no fixing and never will. Series #0 and #1 can therefore only settle by the fallback rule, on the fixings that exist: #0 from 23 Dec (UTC) on the 18 Dec price alone, #1 from 27 Dec. Series #2 (22-24 Dec) was added on 22 Dec and settles by the normal rule once the 24 Dec fixing lands.
+- **The daily reporter depends on GitHub's scheduler.** It runs three times a day and is idempotent (with `BOT_SECRET` it also refreshes the bot's quotes and settles a finished series). GitHub starts scheduled runs hours late, and a day with no successful run is lost for good. `npm run report` by hand covers a day the scheduler missed.
+- **No demo video (optional under the rules), not in the Stellar Registry.** The site is hosted on GitHub Pages.
 - **x402 pays in `TUSD`, not test USDC.** The design document prices the index in test USDC. `TUSD` is used instead so that the agent needs no trustline and no external faucet, which keeps `npm run agent` at zero secrets.
 - **A hosted x402 facilitator is untested with `TUSD`.** The `X402_FACILITATOR_URL` path was exercised only against a local facilitator. Public facilitators list USDC, and the package's default fee ceiling is lower than a `TUSD` transfer costs.
 - **Restoring an expired ledger entry is untested.** The clients restore and retry in one flow, but testnet entries live for months, so that path has never run.
@@ -154,7 +155,7 @@ None recorded.
 - `apps/api`: Optional HTTP x402 Index API (`npm run api`), built on `@x402/core` and `@x402/stellar`.
 - `apps/agent`: Autonomous x402 hedging agent (`npm run agent`).
 - `apps/web`: Static Vite + React frontend (`npm run web`).
-- `scripts/`: `deploy.ts` (`npm run deploy`), `gen-interface.ts`, `chart.ts` (`npm run chart`).
+- `scripts/`: `deploy.ts` (`npm run deploy`; `npm run deploy -- --series-only` adds the new entries of `series.config.json` to the deployed contracts), `gen-interface.ts`, `chart.ts` (`npm run chart`).
 
 ---
 
