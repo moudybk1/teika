@@ -1,0 +1,157 @@
+{
+  "date": "2026-12-22",
+  "period": 20809,
+  "sha256": "1bea5a8105cfdc1f20e67fa79f1346ee6be1a3b64b324b5cd9f04ec906127b26",
+  "snapshot_reference_iso": "2026-12-22T08:47:04.701Z",
+  "providers": [
+    {
+      "provider": "aws",
+      "usd_per_hr": "6.8800000",
+      "source_url": "https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/US%20East%20(N.%20Virginia)/Linux/index.json",
+      "gpu": "h100-sxm",
+      "fetched_at": "2026-12-22T08:47:03.149Z"
+    },
+    {
+      "provider": "azure",
+      "usd_per_hr": "11.0610000",
+      "source_url": "https://prices.azure.com/api/retail/prices",
+      "gpu": "h100-sxm",
+      "fetched_at": "2026-12-22T08:47:04.701Z"
+    },
+    {
+      "provider": "datacrunch",
+      "usd_per_hr": "5.6190000",
+      "source_url": "https://datacrunch.io/pricing",
+      "gpu": "h100-sxm",
+      "fetched_at": "2026-12-22T08:47:02.952Z"
+    },
+    {
+      "provider": "daytona",
+      "usd_per_hr": "4.2900000",
+      "source_url": "https://billing.app.daytona.io/gpu-pricing",
+      "gpu": "h100",
+      "fetched_at": "2026-12-22T08:47:02.878790552Z"
+    },
+    {
+      "provider": "digitalocean",
+      "usd_per_hr": "4.4100000",
+      "source_url": "https://www.digitalocean.com/pricing/gpu-droplets",
+      "gpu": "h100",
+      "fetched_at": "2026-12-22T08:47:03.291Z"
+    },
+    {
+      "provider": "gcp",
+      "usd_per_hr": "9.7965505",
+      "source_url": "https://cloud.google.com/products/compute/gpus-pricing?hl=en",
+      "gpu": "h100",
+      "fetched_at": "2026-12-22T08:47:02.537Z"
+    },
+    {
+      "provider": "gmicloud",
+      "usd_per_hr": "2.6000000",
+      "source_url": "https://www.gmicloud.ai/en/pricing",
+      "gpu": "h100",
+      "fetched_at": "2026-12-22T08:47:03.220Z"
+    },
+    {
+      "provider": "hyperai",
+      "usd_per_hr": "2.4000000",
+      "source_url": "https://hyper.ai/en/pricing",
+      "gpu": "h100-pcie",
+      "fetched_at": "2026-12-22T08:47:03.777Z"
+    },
+    {
+      "provider": "jarvislabs",
+      "usd_per_hr": "3.4900000",
+      "source_url": "https://jarvislabs.ai/pricing",
+      "gpu": "h100-sxm",
+      "fetched_at": "2026-12-22T08:47:03.234Z"
+    },
+    {
+      "provider": "lambda",
+      "usd_per_hr": "3.7900000",
+      "source_url": "https://lambda.ai/instances",
+      "gpu": "h100-pcie",
+      "fetched_at": "2026-12-22T08:47:02.929Z"
+    },
+    {
+      "provider": "latitude",
+      "usd_per_hr": "3.3700000",
+      "source_url": "https://www.latitude.sh/pricing",
+      "gpu": "h100",
+      "fetched_at": "2026-12-22T08:47:02.886Z"
+    },
+    {
+      "provider": "massedcompute",
+      "usd_per_hr": "3.1000000",
+      "source_url": "https://massedcompute.com/pricing",
+      "gpu": "h100",
+      "fetched_at": "2026-12-22T08:47:03.843Z"
+    },
+    {
+      "provider": "nebius",
+      "usd_per_hr": "4.5000000",
+      "source_url": "https://docs.nebius.com/compute/resources/pricing",
+      "gpu": "h100",
+      "fetched_at": "2026-12-22T08:47:02.806Z"
+    },
+    {
+      "provider": "oracle",
+      "usd_per_hr": "10.0000000",
+      "source_url": "https://apexapps.oracle.com/pls/apex/cetools/api/v1/products/?currencyCode=USD",
+      "gpu": "h100",
+      "fetched_at": "2026-12-22T08:47:03.804Z"
+    },
+    {
+      "provider": "ovh",
+      "usd_per_hr": "2.9900000",
+      "source_url": "https://www.ovhcloud.com/en/public-cloud/prices/",
+      "gpu": "h100",
+      "fetched_at": "2026-12-22T08:47:03.345Z"
+    },
+    {
+      "provider": "scaleway",
+      "usd_per_hr": "3.0692000",
+      "source_url": "https://www.scaleway.com/en/pricing/gpu/",
+      "gpu": "h100",
+      "fetched_at": "2026-12-22T08:47:04.135Z"
+    },
+    {
+      "provider": "spheron",
+      "usd_per_hr": "2.8600000",
+      "source_url": "https://www.spheron.network/pricing/",
+      "gpu": "h100",
+      "fetched_at": "2026-12-22T08:47:03.266Z"
+    },
+    {
+      "provider": "thundercompute",
+      "usd_per_hr": "3.2000000",
+      "source_url": "https://www.thundercompute.com/pricing",
+      "gpu": "h100-sxm",
+      "fetched_at": "2026-12-22T08:47:02.964Z"
+    },
+    {
+      "provider": "together",
+      "usd_per_hr": "3.9900000",
+      "source_url": "https://www.together.ai/pricing",
+      "gpu": "h100",
+      "fetched_at": "2026-12-22T08:47:02.992Z"
+    },
+    {
+      "provider": "voltagepark",
+      "usd_per_hr": "1.9900000",
+      "source_url": "https://support.voltagepark.com/article/example-deploying-gpt-oss-on-voltage-park",
+      "gpu": "h100",
+      "fetched_at": "2026-12-22T08:47:03.102Z"
+    },
+    {
+      "provider": "vultr",
+      "usd_per_hr": "4.4500000",
+      "source_url": "https://api.vultr.com/v2/plans?type=all&per_page=500",
+      "gpu": "h100",
+      "fetched_at": "2026-12-22T08:47:03.962Z"
+    }
+  ],
+  "median": "3.7900000",
+  "report_tx": "171eff420ea09a87ec4d49a7abd1057f966d4d93ef62c3b1d520c56c60a17ee1"
+}

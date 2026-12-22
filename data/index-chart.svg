@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" width="720" height="360" role="img" aria-labelledby="t d">
-  <title id="t">H100 on-demand index, 2026-12-18 to 2026-12-18</title>
-  <desc id="d">2026-12-18: $3.765. Settlement band $3.30 to $4.30.</desc>
+  <title id="t">H100 on-demand index, 2026-12-18 to 2026-12-22</title>
+  <desc id="d">2026-12-18: $3.765; 2026-12-22: $3.790. Settlement band $3.30 to $4.30.</desc>
   <rect width="720" height="360" fill="#F7F9FC"/>
   <text x="64" y="36" fill="#0C1220" font-family="'Familjen Grotesk', 'Be Vietnam Pro', system-ui, sans-serif" font-size="20" font-weight="700">H100 on-demand index</text>
   <text x="64" y="58" fill="#64748B" font-family="'Familjen Grotesk', 'Be Vietnam Pro', system-ui, sans-serif" font-size="13">Median USD per GPU-hour, one fixing per UTC day</text>
@@ -24,9 +24,11 @@
   <text x="616" y="103.1" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11">cap $4.30</text>
   <line x1="64" x2="608" y1="250.6" y2="250.6" stroke="#64748B" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="616" y="254.6" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11">floor $3.30</text>
-  <polyline points="336.0,180.2" fill="none" stroke="#2563EB" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-  <circle cx="336.0" cy="180.2" r="5" fill="#2563EB" stroke="#F7F9FC" stroke-width="2"/>
-  <text x="336.0" y="166.2" fill="#0C1220" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="13" font-weight="500" text-anchor="middle" stroke="#F7F9FC" stroke-width="4" paint-order="stroke">$3.765</text>
-  <text x="336.0" y="316" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">12-18</text>
+  <polyline points="88.0,180.2 584.0,176.4" fill="none" stroke="#2563EB" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="88.0" cy="180.2" r="5" fill="#2563EB" stroke="#F7F9FC" stroke-width="2"/>
+  <circle cx="584.0" cy="176.4" r="5" fill="#2563EB" stroke="#F7F9FC" stroke-width="2"/>
+  <text x="584.0" y="162.4" fill="#0C1220" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="13" font-weight="500" text-anchor="middle" stroke="#F7F9FC" stroke-width="4" paint-order="stroke">$3.790</text>
+  <text x="88.0" y="316" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">12-18</text>
+  <text x="584.0" y="316" fill="#64748B" font-family="'Azeret Mono', ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">12-22</text>
   <text x="64" y="346" fill="#64748B" font-family="'Familjen Grotesk', 'Be Vietnam Pro', system-ui, sans-serif" font-size="11">Data: GPU Rental Prices (CC BY 4.0). Fixings stored in the Teika oracle on Stellar testnet.</text>
 </svg>
