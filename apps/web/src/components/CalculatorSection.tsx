@@ -59,9 +59,9 @@ export const CalculatorSection: React.FC<CalculatorSectionProps> = ({ activeBund
   const share = (v: bigint) => ({ "--w": Number(v) / Number(longest) }) as React.CSSProperties;
 
   return (
-    <section className="tk-scene tk-ask" id="calculator">
-      <div className="tk-wrap">
-        <div className="tk-ask__top">
+    <section className="tk-ask" id="calculator">
+      <div className="tk-panel" data-stop>
+        <div className="tk-wrap tk-ask__top">
           <div className="tk-ask__form">
             <h2 className="tk-h2">
               <label htmlFor="calc-hours">How many H100 hours do you need this week?</label>
@@ -115,8 +115,15 @@ export const CalculatorSection: React.FC<CalculatorSectionProps> = ({ activeBund
             </button>
           </div>
         </div>
+      </div>
 
-        <div className="tk-paths" hidden={latestMedian === null}>
+      <div className="tk-panel" data-stop hidden={latestMedian === null}>
+        <div className="tk-wrap tk-paths">
+          <p className="tk-paths__sum">
+            With coupons your {role === "renter" ? "compute bill" : "rental revenue"} lands on{" "}
+            <strong>{formatUsd(scenarios[1]!.hedged, 2)}</strong> every time, as long as the average stays between{" "}
+            {formatUsd(floor, 2)} and {formatUsd(cap, 2)}.
+          </p>
           <p className="tk-paths__key">
             <span>
               <i /> {what} without coupons
@@ -146,11 +153,6 @@ export const CalculatorSection: React.FC<CalculatorSectionProps> = ({ activeBund
               </p>
             </div>
           ))}
-          <p className="tk-paths__sum">
-            With coupons your {role === "renter" ? "compute bill" : "rental revenue"} lands on{" "}
-            <strong>{formatUsd(scenarios[1]!.hedged, 2)}</strong> every time, as long as the average stays between{" "}
-            {formatUsd(floor, 2)} and {formatUsd(cap, 2)}.
-          </p>
         </div>
       </div>
     </section>

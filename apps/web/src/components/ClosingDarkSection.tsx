@@ -29,7 +29,7 @@ const HONESTY: Array<[string, React.ReactNode]> = [
         GPU Rental Prices
         <Ext />
       </a>{" "}
-      (CC BY 4.0)
+      (CC&nbsp;BY&nbsp;4.0)
     </>,
   ],
   ["Dollars", "TUSD from a faucet, worth nothing"],
@@ -41,25 +41,29 @@ export const ClosingDarkSection: React.FC<{ deployments: DeploymentsJson | null;
   const [copied, setCopied] = useState<string | null>(null);
 
   return (
-    <section className="tk-scene tk-run" id="run" data-zone="night">
-      <div className="tk-wrap">
-        <h2 className="tk-h2">Run all of it yourself.</h2>
+    <section className="tk-run" id="run" data-zone="night">
+      <div className="tk-panel" data-stop>
+        <div className="tk-wrap">
+          <h2 className="tk-h2">Run all of it yourself.</h2>
 
-        <ul className="tk-cmds">
-          {commands(day).map(({ cmd, note }) => (
-            <li key={cmd}>
-              <button type="button" onClick={() => navigator.clipboard?.writeText(cmd).then(() => setCopied(cmd), () => {})}>
-                <code>{cmd}</code>
-                <span className="tk-cmds__copy" role="status">
-                  {copied === cmd ? "Copied" : "Copy"}
-                </span>
-              </button>
-              <p>{note}</p>
-            </li>
-          ))}
-        </ul>
+          <ul className="tk-cmds">
+            {commands(day).map(({ cmd, note }) => (
+              <li key={cmd}>
+                <button type="button" onClick={() => navigator.clipboard?.writeText(cmd).then(() => setCopied(cmd), () => {})}>
+                  <code>{cmd}</code>
+                  <span className="tk-cmds__copy" role="status">
+                    {copied === cmd ? "Copied" : "Copy"}
+                  </span>
+                </button>
+                <p>{note}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
 
-        <div className="tk-honest">
+      <div className="tk-panel" data-stop>
+        <div className="tk-wrap tk-honest">
           <div>
             <h3 className="tk-h3">What is real here</h3>
             <dl className="tk-ledger">

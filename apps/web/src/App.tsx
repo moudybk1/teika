@@ -251,6 +251,7 @@ export const App: React.FC = () => {
               <HeroSection latestFixing={latestFixing} isOracleStale={isOracleStale} day={today} />
               <QuotesSection day={today} />
             </div>
+            <span className="tk-stage__end" data-stop />
           </div>
           <CalculatorSection
             activeBundle={forSale}

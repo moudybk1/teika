@@ -120,7 +120,7 @@ export const LifecycleSection: React.FC<LifecycleSectionProps> = ({ bundle, pric
       </div>
 
       <div className="tk-how__steps">
-        <div data-step>
+        <div data-step data-stop>
           <h2 className="tk-h2">Two coupons split one dollar.</h2>
           <p>
             One coupon pays when H100 hours get dearer, the other when they get cheaper. Together they are always worth
@@ -128,7 +128,7 @@ export const LifecycleSection: React.FC<LifecycleSectionProps> = ({ bundle, pric
           </p>
         </div>
 
-        <div data-step>
+        <div data-step data-stop>
           <h3>Mint</h3>
           <p className="tk-how__sum">Put in $1.00, get one UP and one DOWN.</p>
           <p>
@@ -138,7 +138,7 @@ export const LifecycleSection: React.FC<LifecycleSectionProps> = ({ bundle, pric
           <code>market.mint(user, series, amount)</code>
         </div>
 
-        <div data-step>
+        <div data-step data-stop>
           <h3>Trade</h3>
           <p className="tk-how__sum">Keep the side that protects you, sell the other.</p>
           <p>
@@ -161,7 +161,7 @@ export const LifecycleSection: React.FC<LifecycleSectionProps> = ({ bundle, pric
           <code>market.place(…) · market.take(…)</code>
         </div>
 
-        <div data-step>
+        <div data-step data-stop>
           <h3>Price</h3>
           <p className="tk-how__sum">Every recorded day moves the cut.</p>
           <p>
@@ -185,7 +185,7 @@ export const LifecycleSection: React.FC<LifecycleSectionProps> = ({ bundle, pric
           <code>oracle.report(reporter, period, prices, evidence)</code>
         </div>
 
-        <div data-step>
+        <div data-step data-stop>
           <h3>Settle</h3>
           <p className="tk-how__sum">The week’s average makes the final cut.</p>
           <div className="tk-how__cut">
@@ -218,7 +218,7 @@ export const LifecycleSection: React.FC<LifecycleSectionProps> = ({ bundle, pric
           <code>market.settle(series)</code>
         </div>
 
-        <div data-step>
+        <div data-step data-stop>
           <h3>Redeem</h3>
           <p className="tk-how__sum">
             {formatUsd(up, 2)} and {formatUsd(width - up, 2)} make $1.00 again.

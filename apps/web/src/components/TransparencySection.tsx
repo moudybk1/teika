@@ -143,8 +143,8 @@ export const TransparencySection: React.FC<TransparencySectionProps> = ({ deploy
   );
 
   return (
-    <section className="tk-scene tk-proof" id="transparency" data-zone="night" ref={root}>
-      <div className="tk-proof__stage">
+    <section className="tk-proof" id="transparency" data-zone="night" ref={root}>
+      <div className="tk-proof__stage" data-stop>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="tk-proof__copy">
           <h2 className="tk-h2">Check the price down to the bit.</h2>
@@ -180,115 +180,96 @@ export const TransparencySection: React.FC<TransparencySectionProps> = ({ deploy
         </div>
       </div>
 
-      <div className="tk-wrap">
-        {!day ? (
-          <div className="tk-empty">
-            <h3 className="tk-h3">No daily snapshot yet</h3>
-            <p>
-              The reporter saves each day's CSV and its on-chain report here. Run{" "}
-              <code className="tk-num">npm run report</code> to record today.
-            </p>
-          </div>
-        ) : (
-          <>
-            <p className="tk-hash" aria-label={`SHA-256 ${hash}`}>
-              {hash.split("").map((c, i) => (
-                <span
-                  key={i}
-                  aria-hidden="true"
-                  data-ok={judged ? String(c === stored[i]) : undefined}
-                  style={{ "--i": i } as React.CSSProperties}
-                >
-                  {c}
-                </span>
-              ))}
-            </p>
-
-            <dl className="tk-proof__facts">
-              <div>
-                <dt>{verified?.forged ? "Price in the changed file" : "Price in the file"}</dt>
-                <dd>{formatPrice(verified?.medianScaled ?? parseScaledDecimal(day.median))}</dd>
-              </div>
-              <div>
-                <dt>Price on-chain</dt>
-                <dd>
-                  {onChain === undefined ? "Asking the oracle…" : onChain === null ? "None for this day" : formatPrice(onChain.median)}
-                </dd>
-              </div>
-              <div>
-                <dt>Quotes used</dt>
-                <dd>{onChain?.sources ?? day.providers.length} clouds</dd>
-              </div>
-              <div>
-                <dt>Day</dt>
-                <dd>
-                  {dates.length > 1 ? (
-                    <select
-                      className="tk-input"
-                      aria-label="Day"
-                      value={selectedDate}
-                      onChange={(e) => setSelectedDate(e.target.value)}
-                    >
-                      {dates.map((d) => (
-                        <option key={d}>{d}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    `${day.date} UTC`
-                  )}
-                </dd>
-              </div>
-            </dl>
-
-            <details className="tk-providers">
-              <summary>The {day.providers.length} provider quotes behind this fixing</summary>
-              <p className="tk-muted">
-                On-demand H100 only. Spot prices and the 94 GB H100 NVL are left out, and a quote older than 48 hours is
-                dropped.
+      <div className="tk-panel" data-stop>
+        <div className="tk-wrap">
+          {!day ? (
+            <div className="tk-empty">
+              <h3 className="tk-h3">No daily snapshot yet</h3>
+              <p>
+                The reporter saves each day's CSV and its on-chain report here. Run{" "}
+                <code className="tk-num">npm run report</code> to record today.
               </p>
-              <div className="tk-table-wrap">
-                <table className="tk-table">
-                  <thead>
-                    <tr>
-                      <th>Provider</th>
-                      <th>GPU</th>
-                      <th className="r">Lowest on-demand / hour</th>
-                      <th>Source</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {day.providers.map((p) => (
-                      <tr key={p.provider}>
-                        <td>
-                          <strong>{p.provider}</strong>
-                        </td>
-                        <td className="tk-num">{p.gpu || "h100"}</td>
-                        <td className="tk-num r">{formatPrice(parseScaledDecimal(p.usd_per_hr))}</td>
-                        <td>
-                          <a className="tk-link" href={p.source_url} target="_blank" rel="noreferrer">
-                            {host(p.source_url)}
-                            <Ext />
-                          </a>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
+            </div>
+          ) : (
+            <>
+              <p className="tk-hash" aria-label={`SHA-256 ${hash}`}>
+                {hash.split("").map((c, i) => (
+                  <span
+                    key={i}
+                    aria-hidden="true"
+                    data-ok={judged ? String(c === stored[i]) : undefined}
+                    style={{ "--i": i } as React.CSSProperties}
+                  >
+                    {c}
+                  </span>
+                ))}
+              </p>
 
-            <p className="tk-proof__links">
-              <a className="tk-link" href={dataUrl(`data/raw/${day.date}.csv`)} target="_blank" rel="noreferrer">
-                Raw CSV
-                <Ext />
-              </a>
-              {day.report_tx && <TxLink hash={day.report_tx}>Report transaction</TxLink>}
-              <span>
-                Or run <code className="tk-num">npm run verify {day.date}</code>
-              </span>
-            </p>
-          </>
-        )}
+              <dl className="tk-proof__facts">
+                <div>
+                  <dt>{verified?.forged ? "Price in the changed file" : "Price in the file"}</dt>
+                  <dd>{formatPrice(verified?.medianScaled ?? parseScaledDecimal(day.median))}</dd>
+                </div>
+                <div>
+                  <dt>Price on-chain</dt>
+                  <dd>
+                    {onChain === undefined ? "Asking the oracle…" : onChain === null ? "None for this day" : formatPrice(onChain.median)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Quotes used</dt>
+                  <dd>{onChain?.sources ?? day.providers.length} clouds</dd>
+                </div>
+                <div>
+                  <dt>Day</dt>
+                  <dd>
+                    {dates.length > 1 ? (
+                      <select
+                        className="tk-input"
+                        aria-label="Day"
+                        value={selectedDate}
+                        onChange={(e) => setSelectedDate(e.target.value)}
+                      >
+                        {dates.map((d) => (
+                          <option key={d}>{d}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      `${day.date} UTC`
+                    )}
+                  </dd>
+                </div>
+              </dl>
+
+              <h3 className="tk-h3">The {day.providers.length} provider quotes behind this fixing</h3>
+              <ul className="tk-clouds">
+                {[...day.providers].sort((a, b) => Number(a.usd_per_hr) - Number(b.usd_per_hr)).map((p) => (
+                  <li key={p.provider}>
+                    <a className="tk-link" href={p.source_url} title={host(p.source_url)} target="_blank" rel="noreferrer">
+                      {p.provider}
+                      <Ext />
+                    </a>
+                    <span>{formatPrice(parseScaledDecimal(p.usd_per_hr))}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="tk-muted">
+                On-demand H100 only. Spot prices and the 94 GB H100 NVL are left out, and a quote older than 48 hours is dropped.
+              </p>
+
+              <p className="tk-proof__links">
+                <a className="tk-link" href={dataUrl(`data/raw/${day.date}.csv`)} target="_blank" rel="noreferrer">
+                  Raw CSV
+                  <Ext />
+                </a>
+                {day.report_tx && <TxLink hash={day.report_tx}>Report transaction</TxLink>}
+                <span>
+                  Or run <code className="tk-num">npm run verify {day.date}</code>
+                </span>
+              </p>
+            </>
+          )}
+        </div>
       </div>
     </section>
   );

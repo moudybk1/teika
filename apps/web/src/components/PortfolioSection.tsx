@@ -159,7 +159,7 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
   const hasAnything = held.length > 0;
 
   return (
-    <section className="tk-scene tk-scene--follow tk-holds" id="portfolio">
+    <section className="tk-panel tk-holds" id="portfolio" data-stop>
       <div className="tk-wrap">
         <div className="tk-holds__top">
           <h2 className="tk-h2">What you hold, at today’s price.</h2>
@@ -232,7 +232,7 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
                 const value = (row.upBal * row.markUp + row.downBal * (row.width - row.markUp)) / SCALE;
 
                 return (
-                  <div key={row.seriesId} className="tk-position">
+                  <div key={row.seriesId} className="tk-position" data-break>
                     <div className="tk-position__head">
                       <span>
                         <strong className="tk-h3">{row.label}</strong> <span className="tk-tag">{row.status}</span>

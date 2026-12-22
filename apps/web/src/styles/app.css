@@ -10,22 +10,41 @@
   margin-inline: auto;
 }
 
-.tk-scene {
-  position: relative;
+/* A screen of the page. The mouse wheel goes from one to the next (lib/wheel.ts stops at every
+   [data-stop]), so on a desktop each fills the window and holds one thing whole. */
+.tk-panel {
+  display: grid;
+  align-content: center;
   padding-block: clamp(88px, 12vw, 184px);
 }
 
-/* These open with room of their own, so a jump to one runs it up under the nav. */
+.tk-panel[hidden] {
+  display: none;
+}
+
+/* On a narrow window they are plain sections, and the second of a pair carries straight on. */
+.tk-panel + .tk-panel,
+.tk-proof__stage + .tk-panel,
+.tk-holds {
+  padding-top: 0;
+}
+
+/* A panel opens with room of its own, so a jump to one runs it up under the nav. */
+[data-stop],
+.tk-ask,
 .tk-how,
 .tk-trade,
-.tk-proof {
+.tk-proof,
+.tk-run {
   scroll-margin-top: calc(-1 * var(--nav-h));
 }
 
-/* Portfolio carries straight on from the market above it. */
-.tk-scene--follow {
-  scroll-margin-top: 40px;
-  padding-top: 0;
+@media (min-width: 1021px) and (min-height: 620px) {
+  .tk-panel,
+  .tk-panel.tk-panel {
+    min-height: 100svh;
+    padding-block: calc(var(--nav-h) + 24px) 40px;
+  }
 }
 
 .tk-h1,
@@ -422,12 +441,20 @@ input[type='range'] {
 /* ---------- Stage: the card, the headline, then the quotes ---------- */
 
 .tk-stage {
+  position: relative;
   background-color: var(--tk-carbon);
   color: var(--tk-porcelain);
 }
 
 .tk-stage__pin {
   position: relative;
+}
+
+/* Where the wheel stops for the quotes: at the end of the pinned scroll, once they have fallen. */
+.tk-stage__end {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .tk-card {
@@ -668,7 +695,7 @@ input[type='range'] {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  min-height: 420px;
+  min-height: clamp(420px, 62svh, 600px);
   padding: clamp(24px, 2.8vw, 44px);
   border-radius: var(--radius);
   background-color: var(--tk-cobalt);
@@ -711,8 +738,7 @@ input[type='range'] {
 .tk-paths {
   display: grid;
   grid-template-columns: calc(25% - 24px) minmax(0, 1fr) max-content;
-  gap: 28px 24px;
-  margin-top: clamp(48px, 6vw, 96px);
+  gap: clamp(20px, 3.6svh, 40px) 24px;
 }
 
 .tk-paths__key {
@@ -732,10 +758,6 @@ input[type='range'] {
 
 .tk-paths__key [data-hedged] i {
   background-color: var(--tk-carbon);
-}
-
-.tk-paths[hidden] {
-  display: none;
 }
 
 .tk-paths > * {
@@ -771,9 +793,9 @@ input[type='range'] {
 .tk-path__bars p {
   width: calc(100% * var(--w));
   margin: 0;
-  padding: 9px 14px;
+  padding: clamp(8px, 1.5svh, 18px) 16px;
   background-color: var(--tk-titanium-press);
-  font-size: 1.0625rem;
+  font-size: clamp(1.0625rem, 1.3vw, 1.375rem);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   text-align: right;
@@ -795,9 +817,14 @@ input[type='range'] {
 }
 
 .tk-paths .tk-paths__sum {
-  max-width: 62ch;
-  margin: 8px 0 0 25%;
-  font-size: 1.125rem;
+  max-width: 26em;
+  margin: 0 0 clamp(8px, 3svh, 32px);
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 2.9vw, 3rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 /* ---------- The coupons as plates: one dollar, cut at 45 degrees ---------- */
@@ -806,6 +833,7 @@ input[type='range'] {
 .tk-plates {
   --cut: clamp(190px, 16.5vw, 264px);
   --chip: 18px;
+  container-type: inline-size;
   display: flex;
   height: var(--cut);
 }
@@ -888,7 +916,7 @@ button.tk-plate[aria-pressed='true']:focus-visible {
 
 .tk-plate__n {
   font-family: var(--font-logo);
-  --size: clamp(2.5rem, 6.4vw, 6.75rem);
+  --size: clamp(2.25rem, 7cqw, 6.75rem);
   font-size: calc(var(--size) * min(1, 7 / var(--len, 7))); /* a longer price gets smaller, not wider */
   font-weight: 700;
   line-height: 0.9;
@@ -897,6 +925,9 @@ button.tk-plate[aria-pressed='true']:focus-visible {
 }
 
 .tk-plate__who {
+  display: flex;
+  align-items: end;
+  min-height: 2lh; /* one line or two, the figures above stay level */
   max-width: 44ch;
   line-height: 1.35;
   text-wrap: balance;
@@ -964,7 +995,6 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   position: relative;
   width: min(35vw, 540px);
   margin-left: var(--edge);
-  padding-bottom: 14svh;
 }
 
 .tk-how__steps > div {
@@ -972,16 +1002,12 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   gap: 16px;
   align-content: center;
   justify-items: start;
-  min-height: 74svh;
-}
-
-.tk-how__steps > div:first-child {
   min-height: 100svh;
 }
 
 .tk-how .tk-h2 {
   width: max-content;
-  max-width: 44vw;
+  max-width: min(44vw, 10em);
   font-size: clamp(2.5rem, 4.1vw, 4.75rem);
 }
 
@@ -1070,7 +1096,6 @@ button.tk-plate[aria-pressed='true']:focus-visible {
 /* ---------- Transparency: the fingerprint as a chip ---------- */
 
 .tk-proof {
-  padding-top: 0;
   background-color: var(--tk-carbon);
   color: var(--tk-porcelain);
 }
@@ -1079,7 +1104,7 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   position: relative;
   display: grid;
   align-items: center;
-  min-height: min(100svh, 980px);
+  min-height: 100svh;
 }
 
 .tk-proof__stage canvas {
@@ -1142,7 +1167,7 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px 32px;
-  margin: clamp(36px, 4vw, 64px) 0 clamp(28px, 3vw, 44px);
+  margin: clamp(20px, 6svh - 19px, 56px) 0;
 }
 
 .tk-proof__facts dt {
@@ -1183,32 +1208,23 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   color: var(--tk-night-soft);
 }
 
-.tk-proof .tk-table :is(th, td) {
-  border-color: var(--tk-night-line);
+/* Every quote behind the price, cheapest first, down the columns. */
+.tk-clouds {
+  columns: 3 260px;
+  column-gap: clamp(24px, 4vw, 72px);
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
 }
 
-.tk-providers {
-  border-radius: var(--radius);
-  background-color: var(--tk-night-raise);
-}
-
-.tk-providers > :not(summary) {
-  margin-inline: 24px;
-}
-
-.tk-providers summary {
-  padding: 18px 24px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.tk-providers p {
-  max-width: 68ch;
-  margin-block: 0 12px;
-}
-
-.tk-providers[open] {
-  padding-bottom: 20px;
+.tk-clouds li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: clamp(2px, 2.6svh - 13px, 12px);
+  border-bottom: 1px solid var(--tk-night-line);
+  break-inside: avoid;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Tables, notes and sums ---------- */
@@ -1366,26 +1382,37 @@ button.tk-plate[aria-pressed='true']:focus-visible {
 
 /* ---------- Market ---------- */
 
-.tk-trade__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 24px 48px;
-  margin-bottom: clamp(28px, 3.2vw, 52px);
+/* The desk: the series and its two prices, and the ticket that buys them. */
+.tk-desk,
+.tk-market {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 32%);
+  gap: clamp(24px, 4.4svh, 44px) clamp(32px, 4.4vw, 80px);
 }
 
-/* The series list, the ticket and the wallet line below them share one left edge. */
-@media (min-width: 1021px) {
-  .tk-trade__top {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(380px, 32%);
-    column-gap: clamp(32px, 4.4vw, 80px);
+/* A ticket with more to say grows downwards and leaves the left side where it is. */
+.tk-desk {
+  grid-template-rows: auto auto 1fr;
+}
+
+.tk-desk > .tk-h2 {
+  max-width: 12em;
+}
+
+/* Beside the ticket in a narrow window the plates have little room. */
+@media (min-width: 1021px) and (max-width: 1180px) {
+  .tk-desk .tk-plates {
+    --cut: 170px;
+  }
+
+  .tk-desk .tk-plate__who {
+    min-height: 3lh;
+    font-size: 14px;
   }
 }
 
-.tk-trade__top .tk-h2 {
-  max-width: 12em;
+.tk-desk > .tk-empty {
+  grid-column: 1 / -1;
 }
 
 .tk-series {
@@ -1419,17 +1446,11 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   font-weight: 600;
 }
 
-.tk-market {
+/* Beside the week: until when it runs, who sells, and what has been settled. */
+.tk-market__side {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(380px, 32%);
-  gap: clamp(32px, 4.4vw, 80px);
-  align-items: start;
-  margin-top: clamp(36px, 4vw, 64px);
-}
-
-.tk-market__view {
-  display: grid;
-  gap: clamp(28px, 3vw, 48px);
+  gap: clamp(24px, 4.4svh, 44px);
+  align-content: start;
   min-width: 0;
 }
 
@@ -1450,8 +1471,12 @@ button.tk-plate[aria-pressed='true']:focus-visible {
 }
 
 /* The days of the series, each a dollar standing up. */
+.tk-week {
+  --plot: clamp(200px, 100svh - 440px, 560px);
+}
+
 .tk-week__say {
-  max-width: 40ch;
+  max-width: 32ch;
   margin: 0 0 28px;
   font-family: var(--font-heading);
   font-size: clamp(1.5rem, 2.5vw, 2.625rem);
@@ -1471,7 +1496,7 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: clamp(260px, 25vw, 380px);
+  height: var(--plot);
   margin: 0;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -1496,7 +1521,7 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   position: relative;
   display: flex;
   align-items: end;
-  height: clamp(260px, 25vw, 380px);
+  height: var(--plot);
   padding: 14px clamp(6px, 1vw, 16px);
   border-radius: 2px;
   background-color: var(--tk-wash);
@@ -1558,7 +1583,7 @@ button.tk-plate[aria-pressed='true']:focus-visible {
 .tk-week__mean {
   position: absolute;
   inset: 0 0 auto;
-  height: clamp(260px, 25vw, 380px);
+  height: var(--plot);
   pointer-events: none;
 }
 
@@ -1587,7 +1612,7 @@ button.tk-plate[aria-pressed='true']:focus-visible {
 
 .tk-offers li {
   display: grid;
-  grid-template-columns: 5.5rem 7rem minmax(7rem, 1fr) minmax(0, 1.4fr) auto;
+  grid-template-columns: 4.5rem 1fr auto;
   gap: 4px 16px;
   align-items: baseline;
   padding-block: 12px;
@@ -1605,11 +1630,19 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   color: var(--tk-ink-soft);
 }
 
+.tk-offers li > :nth-child(3),
+.tk-offers__who {
+  grid-column: 1 / 3;
+}
+
+.tk-offers .tk-btn {
+  grid-area: 1 / 3 / 4 / 4;
+}
+
 /* The ticket: a coupon of its own, with the corner cut the way the plates are. */
 .tk-order {
-  position: sticky;
-  top: calc(var(--nav-h) + 20px);
   display: grid;
+  grid-area: 1 / 2 / 4 / 3;
   gap: 22px;
   align-content: start;
   padding: clamp(22px, 2.2vw, 36px);
@@ -1691,10 +1724,6 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   font-size: 17px;
 }
 
-.tk-settled {
-  margin-top: clamp(28px, 3vw, 48px);
-}
-
 .tk-settled p {
   margin: 0;
   text-wrap: balance;
@@ -1715,19 +1744,6 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   gap: 6px 24px;
   padding-block: 14px;
   border-bottom: var(--line);
-}
-
-@media (min-width: 861px) {
-  .tk-settled ul {
-    grid-template-columns: max-content minmax(0, 1fr) max-content;
-    column-gap: 48px;
-  }
-
-  .tk-settled li {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-  }
 }
 
 /* ---------- Portfolio ---------- */
@@ -1774,10 +1790,6 @@ button.tk-plate[aria-pressed='true']:focus-visible {
 }
 
 /* Nothing held yet: the two places are there, unlit. */
-.tk-holds .tk-plates--empty {
-  --cut: clamp(150px, 12vw, 190px);
-}
-
 .tk-holds .tk-plates--empty .tk-plate {
   background-color: var(--tk-wash);
   color: var(--tk-ink-soft);
@@ -1864,18 +1876,18 @@ button.tk-plate[aria-pressed='true']:focus-visible {
 }
 
 .tk-proof {
-  padding-bottom: calc(clamp(72px, 8vw, 128px) + clamp(56px, 8vw, 128px));
+  padding-bottom: clamp(56px, 8vw, 128px);
 }
 
 .tk-cmds {
   display: grid;
-  margin: clamp(28px, 3.4vw, 56px) 0 0;
+  margin: clamp(20px, 4.4svh, 56px) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .tk-cmds li {
-  padding-block: clamp(18px, 2vw, 30px);
+  padding-block: clamp(14px, 5svh - 18px, 34px);
   border-top: 1px solid color-mix(in srgb, var(--tk-white) 32%, var(--tk-cobalt));
 }
 
@@ -1935,7 +1947,6 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 48px clamp(32px, 5vw, 88px);
-  margin-top: clamp(56px, 6vw, 96px);
 }
 
 .tk-ledger {
@@ -1943,17 +1954,27 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   margin: 16px 0 0;
 }
 
+.tk-honest .tk-h3 {
+  font-size: clamp(1.375rem, 2.5vw, 2.625rem);
+  letter-spacing: -0.03em;
+}
+
 .tk-ledger > div {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px 20px;
-  padding-block: 12px;
+  padding-block: clamp(12px, 2.4svh, 24px);
   border-top: var(--line);
 }
 
 .tk-ledger dt {
   font-weight: 600;
+}
+
+.tk-ledger dt,
+.tk-ledger dd {
+  font-size: clamp(1rem, 1.1vw, 1.1875rem);
 }
 
 .tk-ledger dd {
@@ -2057,7 +2078,7 @@ button.tk-plate[aria-pressed='true']:focus-visible {
     .tk-path__bars p {
       animation: tk-draw linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 260%;
+      animation-range: entry 0% entry 190%;
     }
 
     /* The dollar's two halves come together. */
@@ -2076,7 +2097,7 @@ button.tk-plate[aria-pressed='true']:focus-visible {
     .tk-week__mean::before {
       animation: tk-draw-x linear both;
       animation-timeline: view();
-      animation-range: entry 0% cover 45%;
+      animation-range: entry 0% entry 700%;
     }
 
     /* A step of the story is bright while the slab acts it out. */
@@ -2102,6 +2123,11 @@ button.tk-plate[aria-pressed='true']:focus-visible {
       height: 360svh;
       view-timeline: --stage block;
       view-timeline-inset: 0px; /* or the page's scroll padding would start it early */
+    }
+
+    .tk-stage__end {
+      top: auto;
+      height: 100svh;
     }
 
     .tk-stage__pin {
@@ -2312,8 +2338,8 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   0% {
     opacity: 0;
   }
-  28%,
-  74% {
+  10%,
+  90% {
     opacity: 1;
   }
   100% {
@@ -2372,6 +2398,7 @@ button.tk-plate[aria-pressed='true']:focus-visible {
     display: block;
   }
 
+  .tk-desk,
   .tk-market,
   .tk-holds__top,
   .tk-ask__top,
@@ -2384,11 +2411,11 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   }
 
   .tk-order {
-    position: static;
+    grid-area: auto;
   }
 
-  .tk-market .tk-order {
-    grid-row: 1;
+  .tk-week {
+    --plot: clamp(260px, 25vw, 380px);
   }
 
   /* The slab keeps the top of the screen and the story passes under it. */
@@ -2414,9 +2441,9 @@ button.tk-plate[aria-pressed='true']:focus-visible {
     padding-bottom: 4svh;
   }
 
-  .tk-how__steps > div,
-  .tk-how__steps > div:first-child {
+  .tk-how__steps > div {
     min-height: 62svh;
+    scroll-margin-top: 40svh; /* it is read below the slab */
   }
 
   .tk-how .tk-h2 {
@@ -2485,8 +2512,7 @@ button.tk-plate[aria-pressed='true']:focus-visible {
     grid-area: 2 / 1 / 3 / 3;
   }
 
-  .tk-paths__key,
-  .tk-paths .tk-paths__sum {
+  .tk-paths__key {
     margin-left: 0;
   }
 
@@ -2540,8 +2566,7 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   }
 
   /* Side by side the plates would be too narrow to read, so they stack, each with one corner cut. */
-  .tk-plates,
-  .tk-holds .tk-plates--empty {
+  .tk-plates {
     --cut: 44px;
     flex-direction: column;
     gap: 8px;
@@ -2595,27 +2620,6 @@ button.tk-plate[aria-pressed='true']:focus-visible {
     font-size: 1.125rem;
   }
 
-  /* Provider, price and source fit a phone; which H100 it was stays in the CSV. */
-  .tk-providers :is(th, td):nth-child(2) {
-    display: none;
-  }
-
-  .tk-providers th {
-    white-space: normal;
-  }
-
-  .tk-providers td:last-child {
-    overflow-wrap: anywhere;
-  }
-
-  .tk-providers > :not(summary) {
-    margin-inline: 16px;
-  }
-
-  .tk-providers summary {
-    padding-inline: 16px;
-  }
-
   .tk-week__plot {
     gap: 8px;
   }
@@ -2645,18 +2649,6 @@ button.tk-plate[aria-pressed='true']:focus-visible {
     padding-inline: 16px;
   }
 
-  .tk-offers li {
-    grid-template-columns: 4.5rem 1fr auto;
-  }
-
-  .tk-offers li > :nth-child(3),
-  .tk-offers__who {
-    grid-column: 1 / 3;
-  }
-
-  .tk-offers .tk-btn {
-    grid-area: 1 / 3 / 4 / 4;
-  }
 
   .tk-cmds code {
     font-size: 5.4vw;
