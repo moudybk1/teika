@@ -51,9 +51,15 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: var(--nav-h);
+  scrollbar-gutter: stable; /* so that locking the page does not shift it */
   scrollbar-color: var(--tk-titanium) var(--tk-porcelain);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Behind the wallet dialog the page stays where it is. */
+html:has([role='dialog']) {
+  overflow: hidden;
 }
 
 html,
