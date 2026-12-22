@@ -11,22 +11,18 @@
   /* Pure white is for highlights only: sphere gloss, glass panels, pills. */
   --tk-white: #fff;
 
-  /* Every other shade is mixed from those seven. The page is a pale, neutral room: Porcelain
-     greyed with a little Carbon, ink type, white glass. Cobalt is the one accent (actions,
-     links, focus); Mint and Coral only ever mean UP and DOWN. */
-  --tk-page: color-mix(in srgb, var(--tk-carbon) 4%, var(--tk-porcelain));
-  --tk-hair: color-mix(in srgb, var(--tk-carbon) 9%, transparent);
-  --tk-wash: color-mix(in srgb, var(--tk-carbon) 3.5%, var(--tk-white));
-  --tk-track: color-mix(in srgb, var(--tk-carbon) 6%, transparent);
+  /* Each colour keeps the role the brand guide gives it: Porcelain is the canvas, Carbon the
+     ink, Titanium every line and bezel, Slate the quiet text, Cobalt every action, selected
+     state and link. Mint and Coral only ever mean UP and DOWN. The few shades below are
+     mixed from those seven. */
+  --tk-wash: color-mix(in srgb, var(--tk-titanium) 55%, var(--tk-white));
   --tk-cobalt-press: color-mix(in srgb, var(--tk-cobalt) 84%, var(--tk-carbon));
-  --tk-up-wash: color-mix(in srgb, var(--tk-up) 12%, var(--tk-porcelain));
-  --tk-down-wash: color-mix(in srgb, var(--tk-down) 8%, var(--tk-porcelain));
   --tk-ink-soft: color-mix(in srgb, var(--tk-slate) 82%, var(--tk-carbon));
   --tk-shade: var(--tk-carbon);
   /* The three steps of shading on a white sphere. */
-  --tk-pearl-lit: color-mix(in srgb, var(--tk-carbon) 3%, var(--tk-white));
-  --tk-pearl-mid: color-mix(in srgb, var(--tk-carbon) 9%, var(--tk-white));
-  --tk-pearl-core: color-mix(in srgb, var(--tk-slate) 36%, var(--tk-white));
+  --tk-pearl-lit: var(--tk-porcelain);
+  --tk-pearl-mid: var(--tk-titanium);
+  --tk-pearl-core: color-mix(in srgb, var(--tk-slate) 12%, var(--tk-titanium));
   /* On Deep Carbon */
   --tk-night-line: color-mix(in srgb, var(--tk-titanium) 16%, var(--tk-carbon));
   --tk-night-soft: color-mix(in srgb, var(--tk-titanium) 70%, var(--tk-carbon));
@@ -45,15 +41,15 @@
   --radius-md: 22px;
   --radius-lg: 32px;
   --radius-pill: 999px;
-  --line: 1px solid var(--tk-hair);
-  --glass: color-mix(in srgb, var(--tk-white) 66%, transparent);
+  --line: 1px solid var(--tk-titanium);
+  --glass: color-mix(in srgb, var(--tk-titanium) 50%, transparent);
   --glass-edge: 1px solid color-mix(in srgb, var(--tk-white) 90%, transparent);
   --shadow-pill: 0 1px 2px color-mix(in srgb, var(--tk-shade) 6%, transparent),
     0 10px 24px -12px color-mix(in srgb, var(--tk-shade) 18%, transparent);
   --shadow-float: 0 1px 1px color-mix(in srgb, var(--tk-shade) 3%, transparent),
     0 44px 80px -40px color-mix(in srgb, var(--tk-shade) 22%, transparent);
   --shadow-action: 0 1px 2px color-mix(in srgb, var(--tk-shade) 14%, transparent),
-    0 12px 22px -12px color-mix(in srgb, var(--tk-cobalt) 55%, transparent);
+    0 12px 22px -12px color-mix(in srgb, var(--tk-shade) 45%, transparent);
   --wrap: 1200px;
   --gutter: clamp(20px, 2.5vw, 36px);
   --nav-h: 76px;
@@ -69,7 +65,7 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--nav-h) + 16px);
-  scrollbar-color: var(--tk-titanium) var(--tk-page);
+  scrollbar-color: var(--tk-titanium) var(--tk-porcelain);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -77,7 +73,7 @@ html {
 html,
 body {
   margin: 0;
-  background-color: var(--tk-page);
+  background-color: var(--tk-porcelain);
   color: var(--tk-carbon);
   font-family: var(--font-body);
   font-size: 16px;

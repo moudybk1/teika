@@ -1,6 +1,7 @@
-/* Teika web — "still water" world.
-   Pale neutral page, one matte white sphere resting in rippling liquid (a WebGL scene, see
-   HeroSection.tsx), frosted glass panels, pill controls. Almost no chrome: the nav floats, the
+/* Teika web.
+   A Deep Carbon hero with a graphics card whose fans wander while its Cobalt strip burns steadily
+   (a WebGL scene, see HeroSection.tsx), then a Porcelain page of white panels and pill controls.
+   Almost no chrome: the nav floats, the
    panels are glass, Cobalt marks the one action in a panel, and one dark panel holds the proof. */
 
 /* ---------- Layout ---------- */
@@ -48,7 +49,8 @@
   text-wrap: balance;
 }
 
-/* One gradient across the whole headline, ink on the left, Slate on the right. */
+/* One gradient across the whole headline, on the dark surface: Porcelain into a Cobalt light
+   enough to read on Deep Carbon. */
 .tk-h1 {
   display: inline-block;
   font-size: clamp(2.1rem, min(4.3vw, 8svh), 4.25rem);
@@ -56,8 +58,8 @@
   letter-spacing: -0.03em;
   background-image: linear-gradient(
     90deg,
-    var(--tk-carbon) 24%,
-    var(--tk-slate) 96%
+    var(--tk-porcelain) 30%,
+    var(--tk-night-cobalt)
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -78,7 +80,7 @@
 
 .tk-eyebrow {
   margin: 0 0 14px;
-  color: var(--tk-ink-soft);
+  color: var(--tk-night-soft);
   font-size: clamp(0.8125rem, 1.25vw, 1rem);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
@@ -154,7 +156,7 @@
   overflow: clip;
   border: var(--line);
   border-radius: var(--radius-md);
-  background-color: color-mix(in srgb, var(--tk-white) 55%, var(--tk-porcelain));
+  background-color: var(--tk-white);
 }
 
 .tk-bar {
@@ -195,7 +197,7 @@
   position: absolute;
   inset: 0 0 -28px;
   z-index: -1;
-  background-image: linear-gradient(color-mix(in srgb, var(--tk-page) 82%, transparent) 30%, transparent);
+  background-image: linear-gradient(color-mix(in srgb, var(--tk-porcelain) 82%, transparent) 30%, transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   -webkit-mask-image: linear-gradient(#000 45%, transparent);
@@ -239,8 +241,31 @@
 }
 
 .tk-nav__link[aria-current='true'] {
-  color: var(--tk-carbon);
+  color: var(--tk-cobalt);
   font-weight: 600;
+}
+
+/* Over the Deep Carbon hero the nav wears the brand's dark-surface colours. */
+:root[data-night] .tk-nav::before {
+  background-image: linear-gradient(color-mix(in srgb, var(--tk-carbon) 82%, transparent) 30%, transparent);
+}
+
+:root[data-night] .tk-nav__brand {
+  --tk-logo-ink: var(--tk-porcelain);
+  --tk-logo-jp: var(--tk-night-soft);
+}
+
+:root[data-night] .tk-nav__link {
+  color: var(--tk-night-soft);
+}
+
+:root[data-night] .tk-nav__link:hover,
+:root[data-night] .tk-nav__link[aria-current='true'] {
+  color: var(--tk-porcelain);
+}
+
+:root[data-night] .tk-nav :focus-visible {
+  outline-color: var(--tk-porcelain);
 }
 
 .tk-nav__actions {
@@ -333,7 +358,7 @@
     translate 120ms var(--ease-out);
 }
 
-.tk-btn:hover:not(:disabled, .tk-btn--primary, .tk-btn--up, .tk-btn--down) {
+.tk-btn:hover:not(:disabled, .tk-btn--primary) {
   background-color: var(--tk-wash);
 }
 
@@ -357,21 +382,10 @@
   background-color: var(--tk-cobalt-press);
 }
 
-.tk-btn--up {
-  background-color: var(--tk-up);
-  color: var(--tk-carbon);
-}
-
-.tk-btn--down {
-  /* Pure coral under porcelain text is 4.45:1; a touch of carbon takes it past 4.5:1. */
-  background-color: color-mix(in srgb, var(--tk-down) 92%, var(--tk-carbon));
-  color: var(--tk-porcelain);
-}
-
 .tk-btn--sm {
   min-height: 36px;
   padding: 0 16px;
-  border-color: var(--tk-hair);
+  border-color: var(--tk-titanium);
   box-shadow: none;
   font-size: 13.5px;
 }
@@ -412,7 +426,7 @@
   padding: 4px;
   border: var(--line);
   border-radius: var(--radius-pill);
-  background-color: var(--tk-track);
+  background-color: var(--tk-wash);
 }
 
 .tk-seg__btn {
@@ -438,6 +452,11 @@
 .tk-seg__btn[aria-pressed='true'] {
   background-color: var(--tk-white);
   box-shadow: var(--shadow-pill);
+  color: var(--tk-cobalt);
+}
+
+/* A side's label stays ink: Cobalt never tells UP from DOWN. */
+.tk-seg__btn[aria-pressed='true'][data-tone] {
   color: var(--tk-carbon);
 }
 
@@ -540,7 +559,7 @@ input[type='range'] {
 .tk-tab[aria-selected='true'] {
   background-color: var(--tk-white);
   box-shadow: var(--shadow-pill);
-  color: var(--tk-carbon);
+  color: var(--tk-cobalt);
   font-weight: 500;
 }
 
@@ -552,12 +571,12 @@ input[type='range'] {
   gap: 1px;
   margin: 0;
   border-bottom: var(--line);
-  background-color: var(--tk-hair);
+  background-color: var(--tk-titanium);
 }
 
 .tk-facts > div {
   padding: 18px 22px;
-  background-color: color-mix(in srgb, var(--tk-white) 55%, var(--tk-porcelain));
+  background-color: var(--tk-white);
 }
 
 .tk-facts dt {
@@ -648,22 +667,27 @@ input[type='range'] {
   flex: 1 1 12rem;
   min-width: 0;
 }
+/* Status is the small dot the brand guide asks for, on a plain bordered row: no tinted fills. */
 .tk-note--ok,
 .tk-note--warn {
   padding: 12px 16px;
+  border: var(--line);
   border-radius: var(--radius-sm);
+  background-color: var(--tk-white);
 }
 
-.tk-note--ok {
-  background-color: var(--tk-up-wash);
-}
-/* Cobalt on the mint wash is 4.4:1; the pressed cobalt is 5.4:1. */
-.tk-note--ok .tk-link {
-  color: var(--tk-cobalt-press);
+.tk-note--ok::before,
+.tk-note--warn::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--tk-up);
 }
 
-.tk-note--warn {
-  background-color: var(--tk-down-wash);
+.tk-note--warn::before {
+  background-color: var(--tk-down);
 }
 
 .tk-note pre {
@@ -744,49 +768,59 @@ input[type='range'] {
 
 .tk-stage {
   position: relative;
-  /* The sphere: its size, and how far down the screen its centre sits. */
-  --orb: clamp(180px, min(22vw, 38svh), 340px);
+  /* The graphics card: how long it is, and how far down the screen its centre sits. */
+  --orb: clamp(280px, min(34vw, 52svh), 480px);
   --orb-y: 64svh;
 }
 
+/* Deep Carbon even before the first frame is drawn, and where there is no WebGL to draw one. */
 .tk-water {
   position: absolute;
   inset: 0 0 auto;
   z-index: 0;
   height: 100svh;
+  min-height: 520px;
+  background-color: var(--tk-carbon);
   pointer-events: none;
 }
 
-/* Where the water scrolls away with the hero, it thins out before its lower edge. */
 .tk-water canvas {
   display: block;
   width: 100%;
   height: 100%;
-  -webkit-mask-image: linear-gradient(#000 80%, transparent);
-  mask-image: linear-gradient(#000 80%, transparent);
 }
 
-/* The shader draws the sphere; this box only tells it where. It shows itself, as a plain
-   shaded disc, where the browser has no WebGL. */
+/* The shader draws the card; this box only tells it where and how long. Where the browser has
+   no WebGL it shows a flat card: a white face, two fan wells and the Cobalt strip. */
 .tk-orb {
   position: absolute;
   left: 50%;
   top: var(--orb-y);
   width: var(--orb);
   aspect-ratio: 1;
-  border-radius: 50%;
   translate: -50% -50%;
   visibility: hidden;
-  background-image: radial-gradient(
-    circle farthest-side at 66% 24%,
-    var(--tk-white) 0% 12%,
-    var(--tk-pearl-lit) 36%,
-    var(--tk-pearl-mid) 60%,
-    var(--tk-pearl-core) 90%,
-    var(--tk-pearl-mid) 100%
-  );
-  box-shadow: 0 calc(var(--orb) * 0.06) calc(var(--orb) * 0.12) calc(var(--orb) * -0.04)
-    color-mix(in srgb, var(--tk-shade) 40%, transparent);
+}
+
+.tk-orb::before,
+.tk-orb::after {
+  content: '';
+  position: absolute;
+}
+
+.tk-orb::before {
+  inset: 28% 0;
+  border-radius: calc(var(--orb) * 0.03);
+  background-color: var(--tk-white);
+  background-image:
+    radial-gradient(circle closest-side at 27% 50%, var(--tk-carbon) 78%, transparent 80%),
+    radial-gradient(circle closest-side at 74% 50%, var(--tk-carbon) 78%, transparent 80%);
+}
+
+.tk-orb::after {
+  inset: 24.5% 14% auto 24%;
+  height: 3.5%;
+  background-color: var(--tk-cobalt);
 }
 
 .tk-water[data-flat] canvas {
@@ -802,6 +836,11 @@ input[type='range'] {
 .tk-hero {
   position: relative;
   z-index: 1;
+  color: var(--tk-porcelain);
+}
+
+.tk-hero :focus-visible {
+  outline-color: var(--tk-porcelain);
 }
 
 .tk-hero__pin {
@@ -815,23 +854,20 @@ input[type='range'] {
   text-align: center;
 }
 
-/* The pill pressed into the sphere: the same white, a shade lighter. */
+/* The lock: the button sits on the middle of the card, between its two fans. */
 .tk-hero__cta {
   position: absolute;
   left: 50%;
-  top: calc(var(--orb-y) + var(--orb) * 0.13);
+  top: var(--orb-y);
   display: grid;
   place-items: center;
-  min-width: min(var(--orb) * 0.76, 230px);
   min-height: 48px;
   padding: 0 26px;
-  border: 1px solid color-mix(in srgb, var(--tk-white) 80%, transparent);
+  border: 0;
   border-radius: var(--radius-pill);
-  background-color: color-mix(in srgb, var(--tk-white) 50%, transparent);
-  box-shadow:
-    0 1px 2px color-mix(in srgb, var(--tk-shade) 5%, transparent),
-    0 14px 26px -16px color-mix(in srgb, var(--tk-shade) 36%, transparent);
-  color: var(--tk-carbon);
+  background-color: var(--tk-cobalt);
+  box-shadow: var(--shadow-action);
+  color: var(--tk-white);
   font-size: clamp(0.9375rem, 1.25vw, 1.0625rem);
   text-decoration: none;
   white-space: nowrap;
@@ -840,7 +876,7 @@ input[type='range'] {
 }
 
 .tk-hero__cta:hover {
-  background-color: var(--tk-white);
+  background-color: var(--tk-cobalt-press);
 }
 
 .tk-hero__more,
@@ -868,7 +904,7 @@ input[type='range'] {
   align-items: center;
   gap: 8px;
   padding-block: 6px;
-  color: var(--tk-ink-soft);
+  color: var(--tk-night-soft);
   font-size: 13px;
   white-space: nowrap;
 }
@@ -915,7 +951,7 @@ input[type='range'] {
   position: absolute;
   inset: auto -5% 0;
   height: 1px;
-  background-image: linear-gradient(90deg, transparent, var(--tk-white) 10% 90%, transparent);
+  background-image: linear-gradient(90deg, transparent, var(--tk-titanium) 10% 90%, transparent);
 }
 
 .tk-ask__input {
@@ -1011,7 +1047,7 @@ input[type='range'] {
   gap: 4px;
   padding: 8px;
   border-bottom: var(--line);
-  background-color: var(--tk-track);
+  background-color: var(--tk-wash);
 }
 
 .tk-step {
@@ -1210,7 +1246,7 @@ input[type='range'] {
   border: var(--line);
   border-radius: var(--radius-sm);
   overflow: hidden;
-  background-color: var(--tk-hair);
+  background-color: var(--tk-titanium);
 }
 
 .tk-holdings > div {
@@ -1439,9 +1475,9 @@ input[type='range'] {
   max-height: 100%;
   overflow-y: auto;
   padding: 28px;
-  border: var(--glass-edge);
+  border: var(--line);
   border-radius: var(--radius-lg);
-  background-color: color-mix(in srgb, var(--tk-white) 70%, var(--tk-porcelain));
+  background-color: var(--tk-white);
   box-shadow: var(--shadow-float);
 }
 
@@ -1471,21 +1507,24 @@ input[type='range'] {
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    /* The stage pins: the water stays put while the hero lets go of the screen and the
-       calculator rises over the ripples. Without this the water simply scrolls with the hero. */
+    /* The stage pins: the scene stays put while the hero lets go of the screen and the
+       calculator rises over the card's back. Without this the scene simply scrolls with the hero. */
     .tk-water {
       position: sticky;
       inset: 0 auto auto;
-      margin-bottom: -100svh;
+      margin-bottom: calc(-1 * max(100svh, 520px));
     }
 
-    .tk-water canvas {
-      -webkit-mask-image: none;
-      mask-image: none;
+    /* Without WebGL nothing turns the frame back into the page, so the dark surface fades instead. */
+    .tk-water[data-flat] {
+      animation: tk-fade-out linear both;
+      animation-timeline: scroll(root);
+      animation-range: 2vh 56vh;
     }
 
+    /* Long enough for the card to turn over and fill the frame, short enough that the calculator arrives as it does. */
     .tk-hero {
-      height: 170svh;
+      height: 145svh;
     }
 
     .tk-hero__pin {
@@ -1496,11 +1535,11 @@ input[type='range'] {
     .tk-hero__pin > * {
       animation: tk-hero-out linear both;
       animation-timeline: scroll(root);
-      animation-range: 0 46vh;
+      animation-range: 0 42vh;
     }
 
-    /* The sphere swells until it fills the frame: the shader does that from the scroll position.
-       The plain disc that stands in for it without WebGL just fades. */
+    /* The card turns over and its back fills the frame: the shader does that from the scroll position.
+       The flat card that stands in for it without WebGL just fades. */
     .tk-orb {
       animation: tk-fade-out linear both;
       animation-timeline: scroll(root);

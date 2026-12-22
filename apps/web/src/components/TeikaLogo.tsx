@@ -25,8 +25,9 @@ export const TeikaLogo: React.FC<TeikaLogoProps> = ({
   }
 
   const isDark = variant === "dark";
-  const carbonFill = isDark ? "#F7F9FC" : "#0C1220";
-  const jpFill = isDark ? "#94A3B8" : "#64748B";
+  // The nav overrides these two variables while it floats over the dark hero.
+  const carbonFill = isDark ? "#F7F9FC" : "var(--tk-logo-ink, #0C1220)";
+  const jpFill = isDark ? "#94A3B8" : "var(--tk-logo-jp, #64748B)";
   // Enforce >= 96px minimum lockup width per Brand Identity Guidelines Section 02
   const width = Math.max(96, Math.round((height / 40) * 156));
 
@@ -47,7 +48,7 @@ export const TeikaLogo: React.FC<TeikaLogoProps> = ({
         fill="none"
         aria-hidden="true"
       >
-        <polygon points="10,12 39,12 27,24 27,22 10,22" fill={carbonFill} />
+        <polygon points="10,12 39,12 27,24 27,22 10,22" style={{ fill: carbonFill }} />
         <polygon points="45,12 54,12 54,22 37,22 37,52 27,52 27,30" fill="#2563EB" />
       </svg>
       <span

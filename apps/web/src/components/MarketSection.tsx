@@ -387,7 +387,6 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                   <div className="tk-notes">
                     {isOracleStale && (
                       <div className="tk-note tk-note--warn">
-                        <span className="tk-dot tk-dot--down" />
                         <span>
                           <strong>The price feed is stale.</strong> The latest fixing is more than 30 hours old.
                         </span>
@@ -573,7 +572,6 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
 
                     {ended && !isSettled && (
                       <div className="tk-note tk-note--warn">
-                        <span className="tk-dot tk-dot--down" />
                         <span>
                           This series is past its last day, so what its coupons pay is already decided. Buying here no
                           longer hedges a price.
@@ -608,7 +606,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                     ) : (
                       <button
                         type="button"
-                        className={`tk-btn tk-btn--block ${side === "UP" ? "tk-btn--up" : "tk-btn--down"}`}
+                        className="tk-btn tk-btn--primary tk-btn--block"
                         disabled={busy || amount <= 0n}
                         onClick={handlePlace}
                       >
