@@ -22,13 +22,6 @@
   display: none;
 }
 
-/* On a narrow window they are plain sections, and the second of a pair carries straight on. */
-.tk-panel + .tk-panel,
-.tk-proof__stage + .tk-panel,
-.tk-holds {
-  padding-top: 0;
-}
-
 /* A panel opens with room of its own, so a jump to one runs it up under the nav. */
 [data-stop],
 .tk-ask,
@@ -39,9 +32,19 @@
   scroll-margin-top: calc(-1 * var(--nav-h));
 }
 
+/* On a small window they are plain sections, and the second of a pair carries straight on. It has
+   no room of its own at the top, so a jump to it stops short of the nav. */
+@media (max-width: 1020px), (max-height: 619px) {
+  .tk-panel + .tk-panel,
+  .tk-proof__stage + .tk-panel,
+  .tk-holds {
+    padding-top: 0;
+    scroll-margin-top: 24px;
+  }
+}
+
 @media (min-width: 1021px) and (min-height: 620px) {
-  .tk-panel,
-  .tk-panel.tk-panel {
+  .tk-panel {
     min-height: 100svh;
     padding-block: calc(var(--nav-h) + 24px) 40px;
   }
@@ -2442,7 +2445,7 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   }
 
   .tk-how__steps > div {
-    min-height: 62svh;
+    min-height: calc(60svh - var(--nav-h)); /* what the slab leaves free, so a step is one stop of the wheel */
     scroll-margin-top: 40svh; /* it is read below the slab */
   }
 

@@ -59,6 +59,14 @@ export function parseScaledDecimal(raw: string): bigint {
   return BigInt(w) * SCALE + BigInt((f + "0000000").slice(0, 7));
 }
 
+/** The price asked for a coupon. It pays `most` at best, so asking more only traps a buyer. */
+export function parseAsk(raw: string, most: bigint): bigint {
+  const price = parseScaledDecimal(raw);
+  if (price <= 0n) throw new Error("Enter a price above zero.");
+  if (price > most) throw new Error(`A coupon pays at most ${formatPrice(most)}, so ask no more than that.`);
+  return price;
+}
+
 export function shortAddr(addr: string): string {
   if (addr.length <= 12) return addr;
   return `${addr.slice(0, 5)}…${addr.slice(-5)}`;

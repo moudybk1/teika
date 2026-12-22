@@ -50,6 +50,10 @@ export interface SeriesBundle {
   offers: MarketOffer[];
 }
 
+/** Offers worth taking: not the visitor's own, and none dearer than the most a coupon can pay. */
+export const forSale = ({ offers, series }: SeriesBundle, me?: string) =>
+  offers.filter((o) => o.owner !== me && o.amount > 0n && o.price <= series.cap - series.floor);
+
 export interface WalletSession {
   mode: "kit" | "ephemeral";
   publicKey: string;

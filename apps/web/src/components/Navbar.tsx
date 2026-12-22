@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { TeikaLogo } from "./TeikaLogo";
-import { formatUsd, shortAddr } from "../lib/format";
+import { formatUsd } from "../lib/format";
 import type { WalletSession } from "../lib/stellar";
 
 interface NavbarProps {
@@ -99,7 +99,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         {wallet ? (
           <details className="tk-menu">
             <summary className="tk-btn tk-num">
-              {shortAddr(wallet.publicKey)}
+              <span>
+                <span className="tk-nav__wide">{wallet.publicKey.slice(0, 5)}</span>…{wallet.publicKey.slice(-5)}
+              </span>
               {tusdBalance !== null && <span className="tk-muted tk-nav__bal">{formatUsd(tusdBalance, 2)}</span>}
             </summary>
             <div className="tk-menu__panel">

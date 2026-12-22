@@ -6,6 +6,7 @@ import {
   fetchMarketHistory,
   fetchStaticDeployments,
   fetchStaticManifestAndDays,
+  forSale,
   getSavedSeriesId,
   saveSeriesId,
   type DailyIndexFile,
@@ -57,12 +58,14 @@ export const App: React.FC = () => {
     const turn = ++newest.current;
     const current = () => turn === newest.current;
     if (!activeWallet) setTusdBalance(null);
-    await Promise.all([
+    const [fresh] = await Promise.all([
       fetchLiveProtocolSnapshot(dep).then((snap) => {
-        if (!current()) return;
-        setCurrentPeriod(snap.currentPeriod);
-        setLatestFixing(snap.latestFixing);
-        setBundles(snap.bundles);
+        if (current()) {
+          setCurrentPeriod(snap.currentPeriod);
+          setLatestFixing(snap.latestFixing);
+          setBundles(snap.bundles);
+        }
+        return snap.bundles;
       }),
       activeWallet &&
         buildClients(dep)
@@ -73,6 +76,7 @@ export const App: React.FC = () => {
     fetchMarketHistory(dep)
       .then(setHistory)
       .catch(() => {});
+    return fresh;
   }, []);
 
   useEffect(() => {
@@ -145,13 +149,11 @@ export const App: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  const refresh = async () => {
-    if (deployments) await refreshChain(deployments, wallet);
-  };
+  const refresh = async () => (deployments ? refreshChain(deployments, wallet) : bundles);
 
   const handleFaucet = async () => {
     if (!deployments || !wallet) {
-      setWalletModalOpen(true);
+      openWalletModal();
       return;
     }
     if (faucetBusy) return;
@@ -186,11 +188,8 @@ export const App: React.FC = () => {
     bundles[0] ??
     null;
 
-  // The same series without the visitor's own offers: nobody hedges by buying from themselves.
-  const forSale = activeBundle && {
-    ...activeBundle,
-    offers: activeBundle.offers.filter((o) => o.owner !== wallet?.publicKey),
-  };
+  // The same series with only what the visitor could buy.
+  const buyable = activeBundle && { ...activeBundle, offers: forSale(activeBundle, wallet?.publicKey) };
 
   // What the oracle holds for each day of the series on show. The saved snapshots stand in until it answers.
   const seriesId = activeBundle?.series.id;
@@ -218,7 +217,16 @@ export const App: React.FC = () => {
 
   const today = (dates[0] && days[dates[0]]) || null; // the newest snapshot saved with the page
   const isOracleStale = Boolean(latestFixing && Date.now() / 1000 - latestFixing.fixing.reportedAt > 30 * 3600);
-  const openWalletModal = () => setWalletModalOpen(true);
+  // Noted on the way in: by the time the dialog is up, the focus is already inside it.
+  const opener = useRef<Element | null>(null);
+  const openWalletModal = () => {
+    opener.current = document.activeElement;
+    setWalletModalOpen(true);
+  };
+  useEffect(() => {
+    if (!walletModalOpen) return;
+    return () => (opener.current as HTMLElement | null)?.focus();
+  }, [walletModalOpen]);
   const closeWalletModal = useCallback(() => setWalletModalOpen(false), []);
 
   return (
@@ -254,11 +262,11 @@ export const App: React.FC = () => {
             <span className="tk-stage__end" data-stop />
           </div>
           <CalculatorSection
-            activeBundle={forSale}
+            activeBundle={buyable}
             latestMedian={latestFixing?.fixing.median ?? (today && parseScaledDecimal(today.median))}
             onHedgeThis={handleHedgePrefill}
           />
-          <LifecycleSection bundle={forSale} priceOn={priceOn} />
+          <LifecycleSection bundle={buyable} priceOn={priceOn} />
           <MarketSection
             deployments={deployments}
             chainState={chainState}
@@ -275,6 +283,7 @@ export const App: React.FC = () => {
             isOracleStale={isOracleStale}
             wallet={wallet}
             tusdBalance={tusdBalance}
+            faucetBusy={faucetBusy}
             prefillSide={prefillSide}
             prefillHours={prefillHours}
             prefillSeq={prefillSeq}

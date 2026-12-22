@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { ContractReadError, type DeploymentsJson, type SideName } from "@teika/clients";
-import { SCALE, countOf, errorText, formatCoupons, formatPrice, formatUsd, parseScaledDecimal, shortAddr } from "../lib/format";
+import React, { useEffect, useRef, useState } from "react";
+import { ContractReadError, type DeploymentsJson, type MarketOffer, type SideName } from "@teika/clients";
+import { SCALE, countOf, errorText, formatCoupons, formatPrice, formatUsd, parseAsk, parseScaledDecimal, shortAddr } from "../lib/format";
 import { buildClients, type MarketHistory, type SeriesBundle, type WalletSession } from "../lib/stellar";
 import { ErrorNote, TxLink, type ActionError } from "./ui";
 
@@ -10,6 +10,8 @@ interface PortfolioRow {
   status: "Open" | "Settled";
   upBal: bigint;
   downBal: bigint;
+  /** The visitor's own offers, whose coupons the market holds until they sell or are cancelled. */
+  offers: MarketOffer[];
   /** What one UP coupon is worth at today's running (or settled) average. */
   markUp: bigint;
   width: bigint;
@@ -24,7 +26,7 @@ interface PortfolioSectionProps {
   wallet: WalletSession | null;
   tusdBalance: bigint | null;
   onOpenWalletModal: () => void;
-  onRefresh: () => Promise<void>;
+  onRefresh: () => Promise<SeriesBundle[]>;
 }
 
 export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
@@ -45,7 +47,7 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
   const [error, setError] = useState<ActionError | null>(null);
   const [unread, setUnread] = useState<string | null>(null); // the last read of the balances failed
 
-  const loadPositions = async (): Promise<PortfolioRow[]> => {
+  const loadPositions = async (bundles: SeriesBundle[]): Promise<PortfolioRow[]> => {
     if (!deployments || !wallet) return [];
     const { market } = buildClients(deployments);
     const next: PortfolioRow[] = [];
@@ -71,6 +73,7 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
         status: b.series.status,
         upBal,
         downBal,
+        offers: b.offers.filter((o) => o.owner === wallet.publicKey),
         markUp,
         width,
         counted: b.periodsCounted,
@@ -82,7 +85,7 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
   // A slower, older read must not overwrite a newer one.
   useEffect(() => {
     let stale = false;
-    loadPositions()
+    loadPositions(bundles)
       .then((next) => {
         if (stale) return;
         setRows(next);
@@ -101,11 +104,11 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
     setError(null);
   }, [wallet?.publicKey]);
 
-  // Read from the board itself, so an offer just cancelled is gone as soon as the board is re-read.
-  const ownOffers = (seriesId: number) =>
-    bundles.find((b) => b.series.id === seriesId)?.offers.filter((o) => o.owner === wallet?.publicKey) ?? [];
+  // Whose page it is by the time an action ends: its news is not for the next wallet.
+  const me = useRef(wallet?.publicKey);
+  me.current = wallet?.publicKey;
 
-  // The result is shown only after the page has re-read the chain, so the note and the numbers agree.
+  // The result is shown only with the balances it led to, so the note and the numbers agree.
   // Re-read after a failure too, and never report a failed re-read as a failed action.
   const run = async (fn: () => Promise<{ text: string; tx?: string } | void>) => {
     setBusy(true);
@@ -118,8 +121,13 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
     } catch (e) {
       show = () => setError(e instanceof ContractReadError ? { msg: e.message, raw: e.raw } : { msg: errorText(e) });
     }
-    await onRefresh().catch(() => {});
-    show();
+    const next = await onRefresh()
+      .then(loadPositions)
+      .catch(() => null);
+    if (me.current === wallet?.publicKey) {
+      if (next) setRows(next);
+      show();
+    }
     setBusy(false);
   };
 
@@ -155,7 +163,7 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
     );
   };
 
-  const held = rows.filter((r) => r.upBal > 0n || r.downBal > 0n || ownOffers(r.seriesId).length > 0);
+  const held = rows.filter((r) => r.upBal > 0n || r.downBal > 0n || r.offers.length > 0);
   const hasAnything = held.length > 0;
 
   return (
@@ -229,7 +237,11 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
                 const mergeVal = mergeAmounts[row.seriesId] ?? formatCoupons(pairable, 0);
                 const sideChoice = exitSide[row.seriesId] ?? (row.upBal >= row.downBal ? "UP" : "DOWN");
                 const askVal = exitPrice[row.seriesId] ?? "0.52";
-                const value = (row.upBal * row.markUp + row.downBal * (row.width - row.markUp)) / SCALE;
+                const value =
+                  row.offers.reduce(
+                    (sum, o) => sum + o.amount * (o.side === "UP" ? row.markUp : row.width - row.markUp),
+                    row.upBal * row.markUp + row.downBal * (row.width - row.markUp),
+                  ) / SCALE;
 
                 return (
                   <div key={row.seriesId} className="tk-position" data-break>
@@ -321,7 +333,7 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
                                 if (bal < SCALE) {
                                   throw new Error(`An offer is at least 1 coupon, and you hold ${formatCoupons(bal)} ${sideChoice}.`);
                                 }
-                                const price = parseScaledDecimal(askVal);
+                                const price = parseAsk(askVal, row.width);
                                 const { market } = buildClients(deployments);
                                 const res = await market.place(
                                   wallet.publicKey,
@@ -365,7 +377,7 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
                       )}
                     </div>
 
-                    {ownOffers(row.seriesId).length > 0 && (
+                    {row.offers.length > 0 && (
                       <div className="tk-table-wrap">
                         <table className="tk-table">
                           <thead>
@@ -378,7 +390,7 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
                             </tr>
                           </thead>
                           <tbody>
-                            {ownOffers(row.seriesId).map((off) => (
+                            {row.offers.map((off) => (
                               <tr key={off.id}>
                                 <td className="tk-num">#{off.id}</td>
                                 <td>

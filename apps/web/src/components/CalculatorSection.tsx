@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import type { SideName } from "@teika/clients";
-import { SCALE, formatCost, formatPrice, formatUsd } from "../lib/format";
+import { SCALE, formatCost, formatCoupons, formatPrice, formatUsd } from "../lib/format";
 import type { SeriesBundle } from "../lib/stellar";
 
 interface CalculatorSectionProps {
@@ -26,7 +26,7 @@ export const CalculatorSection: React.FC<CalculatorSectionProps> = ({ activeBund
   // them. Hours the board cannot cover are priced at the last offer, or at the index value if the
   // board is empty.
   const book = (activeBundle?.offers ?? [])
-    .filter((o) => o.side === side && o.amount > 0n)
+    .filter((o) => o.side === side)
     .sort((a, b) => (a.price < b.price ? -1 : a.price > b.price ? 1 : 0));
   const qty = BigInt(hours);
   let left = qty * SCALE;
@@ -108,7 +108,12 @@ export const CalculatorSection: React.FC<CalculatorSectionProps> = ({ activeBund
             <p className="tk-pay__n">{latestMedian === null && book.length === 0 ? "…" : formatCost(cost)}</p>
             <p>
               {hours} {side} {hours === 1 ? "coupon" : "coupons"} at {formatPrice(unitPrice)} each,{" "}
-              {book.length > 0 ? "from the best offers on the board" : "at the last index value"}.
+              {book.length === 0
+                ? "at the last index value"
+                : left <= 0n
+                  ? "from the best offers on the board"
+                  : `an estimate: the board holds only ${formatCoupons(qty * SCALE - left)} now, and the rest is counted at its last price`}
+              .
             </p>
             <button type="button" className="tk-btn tk-btn--lg tk-btn--block" onClick={() => onHedgeThis(hours, side)}>
               Hedge this

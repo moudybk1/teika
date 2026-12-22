@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ContractReadError,
   type DeploymentsJson,
@@ -17,10 +17,11 @@ import {
   formatPrice,
   formatUntil,
   formatUsd,
+  parseAsk,
   parseScaledDecimal,
   shortAddr,
 } from "../lib/format";
-import { buildClients, type MarketHistory, type SeriesBundle, type WalletSession } from "../lib/stellar";
+import { buildClients, forSale, type MarketHistory, type SeriesBundle, type WalletSession } from "../lib/stellar";
 import { WeekChart } from "./WeekChart";
 import { ErrorNote, TxLink, type ActionError } from "./ui";
 
@@ -38,12 +39,13 @@ interface MarketSectionProps {
   isOracleStale: boolean;
   wallet: WalletSession | null;
   tusdBalance: bigint | null;
+  faucetBusy: boolean;
   prefillSide: SideName;
   prefillHours: number;
   prefillSeq: number;
   onOpenWalletModal: () => void;
   onFaucet: () => Promise<void>;
-  onRefresh: () => Promise<void>;
+  onRefresh: () => Promise<unknown>;
 }
 
 const GRACE_PERIODS = 3; // market contract: fallback settlement opens this many days after the last one
@@ -68,6 +70,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
   isOracleStale,
   wallet,
   tusdBalance,
+  faucetBusy,
   prefillSide,
   prefillHours,
   prefillSeq,
@@ -90,11 +93,11 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
     setTab("buy");
   }, [prefillSide, prefillHours, prefillSeq]);
 
-  // A result belongs to the order it came from; changing the order clears it.
+  // A result belongs to the order and the wallet it came from; changing either clears it.
   useEffect(() => {
     setDone(null);
     setError(null);
-  }, [tab, side, hoursInput, selectedSeriesId]);
+  }, [tab, side, hoursInput, selectedSeriesId, wallet?.publicKey]);
 
   const active = bundles.find((b) => b.series.id === selectedSeriesId) ?? bundles[0] ?? null;
   const other: SideName = side === "UP" ? "DOWN" : "UP";
@@ -108,11 +111,11 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
     }
   })();
 
-  const board = (s: SideName) =>
-    active ? active.offers.filter((o) => o.side === s && o.amount > 0n).sort(byPrice) : [];
   // Your own offers are on the board, but not for sale to you.
   const isOwn = (o: MarketOffer) => o.owner === wallet?.publicKey;
-  const offersFor = (s: SideName) => board(s).filter((o) => !isOwn(o));
+  const buyable = active ? forSale(active, wallet?.publicKey).sort(byPrice) : [];
+  const offersFor = (s: SideName) => buyable.filter((o) => o.side === s);
+  const board = active ? [...buyable, ...active.offers.filter(isOwn)].sort(byPrice) : [];
   const sideOffers = offersFor(side);
   const available = sideOffers.reduce((acc, o) => acc + o.amount, 0n);
 
@@ -142,6 +145,10 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
   const ended = currentPeriod > lastPeriod;
   const todayHasFixing = Boolean(latestFixing && latestFixing.period === currentPeriod);
 
+  // Whose page it is by the time an action ends: its news is not for the next wallet.
+  const me = useRef(wallet?.publicKey);
+  me.current = wallet?.publicKey;
+
   // The result is shown only after the page has re-read the chain, so the note and the numbers agree.
   // The page is re-read after a failure too: part of the action may have gone through (one of
   // several takes, a mint before a refused listing), and a failed re-read is not a failed action.
@@ -158,7 +165,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
         setError(err instanceof ContractReadError ? { msg: err.message, raw: err.raw } : { msg: errorText(err) });
     }
     await onRefresh().catch(() => {});
-    show();
+    if (me.current === wallet?.publicKey) show();
     setBusy(false);
   };
 
@@ -186,8 +193,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
     run(async () => {
       if (!deployments || !active || !wallet) return;
       if (amount < MIN_OFFER) throw new Error("An offer is at least 1 coupon.");
-      const listPrice = parseScaledDecimal(fallbackListPrice);
-      if (listPrice <= 0n) throw new Error("Enter a price above zero.");
+      const listPrice = parseAsk(fallbackListPrice, width);
       const { market } = buildClients(deployments);
       await market.mint(wallet.publicKey, wallet.signTransaction, active.series.id, amount);
       const placed = await market.place(
@@ -220,8 +226,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
     run(async () => {
       if (!deployments || !active || !wallet) return;
       if (amount < MIN_OFFER) throw new Error("An offer is at least 1 coupon.");
-      const price = parseScaledDecimal(offerPriceInput);
-      if (price <= 0n) throw new Error("Enter a price above zero.");
+      const price = parseAsk(offerPriceInput, width);
       const { market } = buildClients(deployments);
       const res = await market.place(wallet.publicKey, wallet.signTransaction, active.series.id, side, price, amount);
       return {
@@ -241,9 +246,10 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
       };
     });
 
-  const need = tab === "buy" ? fillCost : tab === "mint" ? mintCost : 0n;
-  const shortOfDollars = Boolean(wallet && tusdBalance !== null && need > 0n && tusdBalance < need);
   const shortOfOffers = tab === "buy" && amount > 0n && available < amount;
+  // With too few offers the only way on is to mint, so that is what has to be paid for.
+  const need = tab === "mint" || shortOfOffers ? mintCost : tab === "buy" ? fillCost : 0n;
+  const shortOfDollars = Boolean(wallet && tusdBalance !== null && need > 0n && tusdBalance < need);
   const settled = bundles.filter((b) => b.series.status === "Settled");
 
   const pick = (o: MarketOffer) => {
@@ -434,10 +440,11 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                   {shortOfDollars && (
                     <div className="tk-note">
                       <span>
-                        You have {formatUsd(tusdBalance ?? 0n, 2)} TUSD, and this needs {formatCost(need)}.
+                        You have {formatUsd(tusdBalance ?? 0n, 2)} TUSD, and {shortOfOffers ? "minting the pairs" : "this"} needs{" "}
+                        {formatCost(need)}.
                       </span>
-                      <button type="button" className="tk-btn tk-btn--sm" onClick={onFaucet} disabled={busy}>
-                        Get test dollars
+                      <button type="button" className="tk-btn tk-btn--sm" onClick={onFaucet} disabled={busy || faucetBusy}>
+                        {faucetBusy ? "Sending…" : "Get test dollars"}
                       </button>
                     </div>
                   )}
@@ -516,7 +523,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                         <button
                           type="button"
                           className="tk-btn tk-btn--sm tk-btn--primary"
-                          disabled={busy}
+                          disabled={busy || shortOfDollars}
                           onClick={wallet ? handleMintAndList : onOpenWalletModal}
                         >
                           Mint and list {other}
@@ -579,11 +586,11 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
               {!isSettled && (
                 <div className="tk-offers">
                   <h3 className="tk-h3">Offers on the board</h3>
-                  {active.offers.length === 0 ? (
+                  {board.length === 0 ? (
                     <p className="tk-muted">No offers right now. Mint a pair and keep the side you need instead.</p>
                   ) : (
                     <ul>
-                      {(["UP", "DOWN"] as const).flatMap(board).map((o) => (
+                      {(["UP", "DOWN"] as const).flatMap((s) => board.filter((o) => o.side === s)).map((o) => (
                         <li key={o.id}>
                           <span className="tk-side">
                             <span className={`tk-dot ${o.side === "UP" ? "tk-dot--up" : "tk-dot--down"}`} />
