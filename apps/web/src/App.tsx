@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { DeploymentsJson, OracleFixing, SideName } from "@teika/clients";
 import {
   buildClients,
@@ -13,9 +13,10 @@ import {
   type SeriesBundle,
   type WalletSession,
 } from "./lib/stellar";
-import { errorText, formatUsd } from "./lib/format";
+import { dateFromUtcPeriod, errorText, formatUsd, parseScaledDecimal } from "./lib/format";
 import { NAV_ITEMS, Navbar } from "./components/Navbar";
-import { HeroSection, Water } from "./components/HeroSection";
+import { Card, HeroSection } from "./components/HeroSection";
+import { QuotesSection } from "./components/QuotesSection";
 import { LifecycleSection } from "./components/LifecycleSection";
 import { MarketSection } from "./components/MarketSection";
 import { CalculatorSection } from "./components/CalculatorSection";
@@ -34,6 +35,7 @@ export const App: React.FC = () => {
   const [savedSeriesId] = useState<number>(() => getSavedSeriesId());
   const [currentPeriod, setCurrentPeriod] = useState<number>(Math.floor(Date.now() / 1000 / 86400));
   const [latestFixing, setLatestFixing] = useState<{ period: number; fixing: OracleFixing } | null>(null);
+  const [fixings, setFixings] = useState<Record<number, bigint | null>>({});
   const [dates, setDates] = useState<string[]>([]);
   const [days, setDays] = useState<Record<string, DailyIndexFile>>({});
 
@@ -49,12 +51,24 @@ export const App: React.FC = () => {
 
   const [activeSection, setActiveSection] = useState<string>("top");
 
+  // Reads overlap (every minute, after each trade, on a new wallet); only the newest one may write.
+  const newest = useRef(0);
   const refreshChain = useCallback(async (dep: DeploymentsJson, activeWallet: WalletSession | null) => {
-    const snap = await fetchLiveProtocolSnapshot(dep);
-    setCurrentPeriod(snap.currentPeriod);
-    setLatestFixing(snap.latestFixing);
-    setBundles(snap.bundles);
-    setTusdBalance(activeWallet ? await buildClients(dep).tusd.balance(activeWallet.publicKey) : null);
+    const turn = ++newest.current;
+    const current = () => turn === newest.current;
+    if (!activeWallet) setTusdBalance(null);
+    await Promise.all([
+      fetchLiveProtocolSnapshot(dep).then((snap) => {
+        if (!current()) return;
+        setCurrentPeriod(snap.currentPeriod);
+        setLatestFixing(snap.latestFixing);
+        setBundles(snap.bundles);
+      }),
+      activeWallet &&
+        buildClients(dep)
+          .tusd.balance(activeWallet.publicKey)
+          .then((balance) => current() && setTusdBalance(balance)),
+    ]);
     // Prices paid and settle transactions come from the market's events; the page does not wait for them.
     fetchMarketHistory(dep)
       .then(setHistory)
@@ -80,9 +94,23 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (!deployments) return;
-    refreshChain(deployments, wallet)
-      .then(() => setChainState("ok"))
-      .catch(() => setChainState("error"));
+    let retry = 0;
+    let gone = false;
+    // One refused call fails the whole read, so it is tried again until it goes through.
+    const load = () =>
+      refreshChain(deployments, wallet).then(
+        () => !gone && setChainState("ok"),
+        () => {
+          if (gone) return;
+          setChainState("error");
+          retry = window.setTimeout(load, 6000);
+        },
+      );
+    load();
+    return () => {
+      gone = true;
+      window.clearTimeout(retry);
+    };
   }, [deployments, wallet, refreshChain]);
 
   // The nav link of the section in view is set in bold.
@@ -157,76 +185,115 @@ export const App: React.FC = () => {
     bundles.find(running) ??
     bundles[0] ??
     null;
+
+  // The same series without the visitor's own offers: nobody hedges by buying from themselves.
+  const forSale = activeBundle && {
+    ...activeBundle,
+    offers: activeBundle.offers.filter((o) => o.owner !== wallet?.publicKey),
+  };
+
+  // What the oracle holds for each day of the series on show. The saved snapshots stand in until it answers.
+  const seriesId = activeBundle?.series.id;
+  useEffect(() => {
+    if (!deployments || !activeBundle) return;
+    const { firstPeriod, nPeriods } = activeBundle.series;
+    const { oracle } = buildClients(deployments);
+    let stale = false;
+    for (let p = firstPeriod; p <= Math.min(currentPeriod, firstPeriod + nPeriods - 1); p++) {
+      oracle
+        .get(p)
+        .then((fixing) => !stale && setFixings((m) => ({ ...m, [p]: fixing?.median ?? null })))
+        .catch(() => {});
+    }
+    return () => {
+      stale = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deployments, seriesId, currentPeriod, latestFixing?.period]);
+  const priceOn = (period: number) => {
+    if (fixings[period] !== undefined) return fixings[period];
+    const day = days[dateFromUtcPeriod(period)];
+    return day && parseScaledDecimal(day.median);
+  };
+
+  const today = (dates[0] && days[dates[0]]) || null; // the newest snapshot saved with the page
   const isOracleStale = Boolean(latestFixing && Date.now() / 1000 - latestFixing.fixing.reportedAt > 30 * 3600);
   const openWalletModal = () => setWalletModalOpen(true);
   const closeWalletModal = useCallback(() => setWalletModalOpen(false), []);
 
   return (
     <>
-      <Navbar
-        activeSection={activeSection}
-        wallet={wallet}
-        tusdBalance={tusdBalance}
-        faucetBusy={faucetBusy}
-        onFaucet={handleFaucet}
-        onOpenWalletModal={openWalletModal}
-        onDisconnect={() => {
-          if (
-            wallet?.mode === "ephemeral" &&
-            !window.confirm("This throwaway key exists only in this tab. Disconnecting discards it and everything it holds.")
-          ) {
-            return;
-          }
-          setWallet(null);
-          setTusdBalance(null);
-        }}
-      />
+      {/* Behind the open dialog nothing can be reached, by Tab either. */}
+      <div inert={walletModalOpen}>
+        <Navbar
+          activeSection={activeSection}
+          wallet={wallet}
+          tusdBalance={tusdBalance}
+          faucetBusy={faucetBusy}
+          onFaucet={handleFaucet}
+          onOpenWalletModal={openWalletModal}
+          onDisconnect={() => {
+            if (
+              wallet?.mode === "ephemeral" &&
+              !window.confirm("This throwaway key exists only in this tab. Disconnecting discards it and everything it holds.")
+            ) {
+              return;
+            }
+            setWallet(null);
+            setTusdBalance(null);
+          }}
+        />
 
-      <main>
-        <div className="tk-stage">
-          <Water />
-          <HeroSection latestFixing={latestFixing} isOracleStale={isOracleStale} />
+        <main>
+          <div className="tk-stage" data-zone="night">
+            <div className="tk-stage__pin">
+              <Card />
+              <HeroSection latestFixing={latestFixing} isOracleStale={isOracleStale} day={today} />
+              <QuotesSection day={today} />
+            </div>
+          </div>
           <CalculatorSection
-            activeBundle={activeBundle}
-            latestMedian={latestFixing ? latestFixing.fixing.median : null}
+            activeBundle={forSale}
+            latestMedian={latestFixing?.fixing.median ?? (today && parseScaledDecimal(today.median))}
             onHedgeThis={handleHedgePrefill}
           />
-        </div>
-        <LifecycleSection />
-        <MarketSection
-          deployments={deployments}
-          chainState={chainState}
-          bundles={bundles}
-          history={history}
-          selectedSeriesId={activeBundle?.series.id ?? 0}
-          onSelectSeries={(id) => {
-            setSelectedSeriesId(id);
-            saveSeriesId(id);
-          }}
-          currentPeriod={currentPeriod}
-          latestFixing={latestFixing}
-          isOracleStale={isOracleStale}
-          wallet={wallet}
-          tusdBalance={tusdBalance}
-          prefillSide={prefillSide}
-          prefillHours={prefillHours}
-          prefillSeq={prefillSeq}
-          onOpenWalletModal={openWalletModal}
-          onFaucet={handleFaucet}
-          onRefresh={refresh}
-        />
-        <PortfolioSection
-          deployments={deployments}
-          bundles={bundles}
-          history={history}
-          wallet={wallet}
-          tusdBalance={tusdBalance}
-          onOpenWalletModal={openWalletModal}
-          onRefresh={refresh}
-        />
-        <TransparencySection deployments={deployments} dates={dates} days={days} />
-        <ClosingDarkSection deployments={deployments} />
-      </main>
+          <LifecycleSection bundle={forSale} priceOn={priceOn} />
+          <MarketSection
+            deployments={deployments}
+            chainState={chainState}
+            bundles={bundles}
+            history={history}
+            selectedSeriesId={activeBundle?.series.id ?? 0}
+            onSelectSeries={(id) => {
+              setSelectedSeriesId(id);
+              saveSeriesId(id);
+            }}
+            currentPeriod={currentPeriod}
+            latestFixing={latestFixing}
+            priceOn={priceOn}
+            isOracleStale={isOracleStale}
+            wallet={wallet}
+            tusdBalance={tusdBalance}
+            prefillSide={prefillSide}
+            prefillHours={prefillHours}
+            prefillSeq={prefillSeq}
+            onOpenWalletModal={openWalletModal}
+            onFaucet={handleFaucet}
+            onRefresh={refresh}
+          />
+          <PortfolioSection
+            deployments={deployments}
+            bundles={bundles}
+            history={history}
+            wallet={wallet}
+            tusdBalance={tusdBalance}
+            onOpenWalletModal={openWalletModal}
+            onRefresh={refresh}
+          />
+          <TransparencySection deployments={deployments} dates={dates} days={days} />
+          <ClosingDarkSection deployments={deployments} day={today?.date} />
+        </main>
+      </div>
 
       {toast && (
         <div className="tk-toast" role="status">

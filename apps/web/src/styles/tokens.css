@@ -8,51 +8,37 @@
   --tk-up: #10b981;
   --tk-down: #e11d48;
 
-  /* Pure white is for highlights only: sphere gloss, glass panels, pills. */
   --tk-white: #fff;
 
   /* Each colour keeps the role the brand guide gives it: Porcelain is the canvas, Carbon the
      ink, Titanium every line and bezel, Slate the quiet text, Cobalt every action, selected
-     state and link. Mint and Coral only ever mean UP and DOWN. The few shades below are
-     mixed from those seven. */
+     state and link. Mint and Coral only ever mean UP and DOWN, or verified and wrong. The few
+     shades below are mixed from those seven. */
   --tk-wash: color-mix(in srgb, var(--tk-titanium) 55%, var(--tk-white));
-  --tk-cobalt-press: color-mix(in srgb, var(--tk-cobalt) 84%, var(--tk-carbon));
-  --tk-ink-soft: color-mix(in srgb, var(--tk-slate) 82%, var(--tk-carbon));
-  --tk-shade: var(--tk-carbon);
-  /* The three steps of shading on a white sphere. */
-  --tk-pearl-lit: var(--tk-porcelain);
-  --tk-pearl-mid: var(--tk-titanium);
-  --tk-pearl-core: color-mix(in srgb, var(--tk-slate) 12%, var(--tk-titanium));
+  --tk-titanium-press: color-mix(in srgb, var(--tk-slate) 18%, var(--tk-titanium));
+  --tk-cobalt-press: color-mix(in srgb, var(--tk-cobalt) 82%, var(--tk-carbon));
+  --tk-ink-soft: color-mix(in srgb, var(--tk-slate) 70%, var(--tk-carbon));
   /* On Deep Carbon */
-  --tk-night-line: color-mix(in srgb, var(--tk-titanium) 16%, var(--tk-carbon));
-  --tk-night-soft: color-mix(in srgb, var(--tk-titanium) 70%, var(--tk-carbon));
+  --tk-night-raise: color-mix(in srgb, var(--tk-titanium) 12%, var(--tk-carbon));
+  --tk-night-line: color-mix(in srgb, var(--tk-titanium) 20%, var(--tk-carbon));
+  --tk-night-soft: color-mix(in srgb, var(--tk-titanium) 74%, var(--tk-carbon));
   --tk-night-cobalt: color-mix(in srgb, var(--tk-cobalt) 58%, var(--tk-porcelain));
 
   /* Typography roles */
-  --font-logo: 'Goldman', sans-serif;
+  --font-logo: 'Goldman', sans-serif; /* the wordmark and giant one-line figures, nothing else */
   --font-heading: 'Familjen Grotesk', sans-serif;
   --font-body: 'Be Vietnam Pro', sans-serif;
   --font-mono: 'Azeret Mono', monospace;
   --font-jp: 'Zen Kaku Gothic New', sans-serif;
 
-  /* Geometry: soft corners, pills, frosted glass */
-  --radius-xs: 10px;
-  --radius-sm: 14px;
-  --radius-md: 22px;
-  --radius-lg: 32px;
-  --radius-pill: 999px;
+  /* Geometry: the brand guide's firm corners and 1px Titanium lines */
+  --radius: 3px;
   --line: 1px solid var(--tk-titanium);
-  --glass: color-mix(in srgb, var(--tk-titanium) 50%, transparent);
-  --glass-edge: 1px solid color-mix(in srgb, var(--tk-white) 90%, transparent);
-  --shadow-pill: 0 1px 2px color-mix(in srgb, var(--tk-shade) 6%, transparent),
-    0 10px 24px -12px color-mix(in srgb, var(--tk-shade) 18%, transparent);
-  --shadow-float: 0 1px 1px color-mix(in srgb, var(--tk-shade) 3%, transparent),
-    0 44px 80px -40px color-mix(in srgb, var(--tk-shade) 22%, transparent);
-  --shadow-action: 0 1px 2px color-mix(in srgb, var(--tk-shade) 14%, transparent),
-    0 12px 22px -12px color-mix(in srgb, var(--tk-shade) 45%, transparent);
-  --wrap: 1200px;
-  --gutter: clamp(20px, 2.5vw, 36px);
-  --nav-h: 76px;
+  --shadow-float: 0 24px 60px -20px color-mix(in srgb, var(--tk-carbon) 45%, transparent);
+  --wrap: 1520px;
+  --gutter: clamp(20px, 3vw, 48px);
+  --edge: max(var(--gutter), (100% - var(--wrap)) / 2);
+  --nav-h: 72px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -64,7 +50,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: calc(var(--nav-h) + 16px);
+  scroll-padding-top: var(--nav-h);
   scrollbar-color: var(--tk-titanium) var(--tk-porcelain);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

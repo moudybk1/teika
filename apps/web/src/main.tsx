@@ -4,8 +4,8 @@ import "./styles/tokens.css";
 import "./styles/app.css";
 import { App } from "./App";
 
-// A mouse wheel scrolls in jumps, and everything that follows the scroll (the hero's ribbons, the
-// panels that open) jumps with it. Glide to where the wheel points instead. Trackpads, touch, keys
+// A mouse wheel scrolls in jumps, and everything that follows the scroll (the hero's card, the
+// quotes that fall) jumps with it. Glide to where the wheel points instead. Trackpads, touch, keys
 // and the scrollbar keep the browser's own scrolling, and so does anything that scrolls inside the
 // page, such as the wallet dialog.
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {

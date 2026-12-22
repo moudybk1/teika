@@ -16,11 +16,13 @@
     "@teika/clients": "*",
     "@teika/index": "*",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^4.3.4",
     "vite": "^6.2.2"
   }

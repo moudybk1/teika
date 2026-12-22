@@ -8,10 +8,12 @@ import {
 } from "@teika/clients";
 import {
   SCALE,
+  countOf,
   dateFromUtcPeriod,
   errorText,
   formatCost,
   formatCoupons,
+  dayLabel,
   formatPrice,
   formatUntil,
   formatUsd,
@@ -19,7 +21,8 @@ import {
   shortAddr,
 } from "../lib/format";
 import { buildClients, type MarketHistory, type SeriesBundle, type WalletSession } from "../lib/stellar";
-import { ErrorNote, Rings, TxLink, type ActionError } from "./ui";
+import { WeekChart } from "./WeekChart";
+import { ErrorNote, TxLink, type ActionError } from "./ui";
 
 interface MarketSectionProps {
   deployments: DeploymentsJson | null;
@@ -30,6 +33,8 @@ interface MarketSectionProps {
   onSelectSeries: (id: number) => void;
   currentPeriod: number;
   latestFixing: { period: number; fixing: OracleFixing } | null;
+  /** A day's fixing. null: none. undefined: not read yet. */
+  priceOn: (period: number) => bigint | null | undefined;
   isOracleStale: boolean;
   wallet: WalletSession | null;
   tusdBalance: bigint | null;
@@ -59,6 +64,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
   onSelectSeries,
   currentPeriod,
   latestFixing,
+  priceOn,
   isOracleStale,
   wallet,
   tusdBalance,
@@ -102,8 +108,11 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
     }
   })();
 
-  const offersFor = (s: SideName) =>
+  const board = (s: SideName) =>
     active ? active.offers.filter((o) => o.side === s && o.amount > 0n).sort(byPrice) : [];
+  // Your own offers are on the board, but not for sale to you.
+  const isOwn = (o: MarketOffer) => o.owner === wallet?.publicKey;
+  const offersFor = (s: SideName) => board(s).filter((o) => !isOwn(o));
   const sideOffers = offersFor(side);
   const available = sideOffers.reduce((acc, o) => acc + o.amount, 0n);
 
@@ -190,7 +199,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
         amount,
       );
       return {
-        text: `Minted ${formatCoupons(amount)} pairs and listed the ${other} side at ${formatPrice(listPrice)} (offer #${placed.result}). You keep the ${side} coupons.`,
+        text: `Minted ${countOf(amount, "pair")} and listed the ${other} side at ${formatPrice(listPrice)} (offer #${placed.result}). You keep the ${side} coupons.`,
         tx: placed.txHash,
       };
     });
@@ -237,209 +246,181 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
   const shortOfOffers = tab === "buy" && amount > 0n && available < amount;
   const settled = bundles.filter((b) => b.series.status === "Settled");
 
-  const board = (s: SideName) => {
-    const rows = offersFor(s);
-    return (
-      <div key={s}>
-        <div className="tk-board__head">
-          <span className="tk-side">
-            <span className={`tk-dot ${s === "UP" ? "tk-dot--up" : "tk-dot--down"}`} />
-            {s === "UP" ? "UP · for renters" : "DOWN · for GPU owners"}
-          </span>
-          <span className="tk-muted tk-num" style={{ fontSize: 13 }}>
-            {rows.length} open
-          </span>
-        </div>
-        <div className="tk-table-wrap">
-          <table className="tk-table">
-            <thead>
-              <tr>
-                <th>Offer</th>
-                <th>Price each</th>
-                <th>Coupons</th>
-                <th>Seller</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="tk-muted">
-                    No {s} offers right now. Mint a pair and keep the {s} side instead.
-                  </td>
-                </tr>
-              ) : (
-                rows.map((o) => (
-                  <tr key={o.id}>
-                    <td className="tk-num">#{o.id}</td>
-                    <td className="tk-num">
-                      <strong>{formatPrice(o.price)}</strong>
-                    </td>
-                    <td className="tk-num">{formatCoupons(o.amount)}</td>
-                    <td>
-                      <span className="tk-num" style={{ fontSize: 13 }}>
-                        {shortAddr(o.owner)}
-                      </span>{" "}
-                      {deployments?.accounts.bot === o.owner && <span className="tk-tag">Market-Maker Bot</span>}
-                    </td>
-                    <td className="r">
-                      <button
-                        type="button"
-                        className="tk-btn tk-btn--sm"
-                        onClick={() => {
-                          setTab("buy");
-                          setSide(s);
-                          setHoursInput(formatCoupons(o.amount, 0));
-                        }}
-                      >
-                        Select
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    );
+  const pick = (o: MarketOffer) => {
+    setTab("buy");
+    setSide(o.side);
+    setHoursInput(formatCoupons(o.amount, 0));
   };
 
   return (
-    <section className="tk-scene" id="market">
-      <Rings
-        at={[
-          ["1%", "62%", "19vw", 70],
-          ["98%", "94%", "15vw", 110],
-        ]}
-      />
+    <section className="tk-scene tk-trade" id="market">
       <div className="tk-wrap">
-        <div className="tk-scene__head tk-scene__head--split">
-          <h2 className="tk-h2">
-            Buy the hours you need{" "}
-            <span className="tk-tone">at one fixed price.</span>
-          </h2>
-          <p className="tk-lead">
-            H100 Weekly Band ·{" "}
-            {active ? `${formatUsd(active.series.floor, 2)}–${formatUsd(active.series.cap, 2)}` : "$3.30–$4.30"} · 1
-            coupon = 1 GPU-hour · No margin, no liquidation.
-          </p>
+        <div className="tk-trade__top">
+          <h2 className="tk-h2">Buy your hours at a fixed price.</h2>
+          {active && (
+            <div className="tk-series" role="group" aria-label="Series">
+              {bundles.map((b) => (
+                <button
+                  key={b.series.id}
+                  type="button"
+                  aria-pressed={active.series.id === b.series.id}
+                  onClick={() => onSelectSeries(b.series.id)}
+                >
+                  {b.label}
+                  {b.series.status === "Settled" && <span className="tk-tag">Settled</span>}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className="tk-window" data-cut="open">
-          <div className="tk-window__pane">
-            {!active ? (
-              <div className="tk-empty">
-                <h3 className="tk-h3">
-                  {chainState === "error" ? "Stellar testnet did not answer" : "Reading the market from Stellar testnet"}
-                </h3>
-                <p>
-                  {chainState === "error"
-                    ? "The series and offers are read live from the chain, and the RPC could not be reached. Reload the page to try again."
-                    : "Series, offers and prices come straight from the contracts. This takes a few seconds."}
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className="tk-bar">
-                  <div className="tk-tabs" role="tablist" aria-label="Series">
-                    {bundles.map((b) => (
-                      <button
-                        key={b.series.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active.series.id === b.series.id}
-                        className="tk-tab"
-                        onClick={() => onSelectSeries(b.series.id)}
-                      >
-                        <span className={`tk-dot ${b.series.status === "Settled" ? "" : "tk-dot--up"}`} />
-                        {b.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="tk-inline">
-                    <span style={{ fontSize: 14 }}>
-                      {isSettled
-                        ? active.periodsCounted === 0
-                          ? "Settled with no recorded price: UP and DOWN each pay half"
-                          : `Settled at ${formatPrice(active.series.average)}`
-                        : readyToSettle
-                          ? "Ready to settle"
-                          : ended
-                            ? `Ended ${dateFromUtcPeriod(lastPeriod)} UTC without the prices a normal settlement needs. The fallback rule applies in ${formatUntil((lastPeriod + GRACE_PERIODS) * 86400)}.`
-                            : `Open until ${dateFromUtcPeriod(lastPeriod)} UTC`}
+        {!active ? (
+          <div className="tk-empty">
+            <h3 className="tk-h3">
+              {chainState === "error" ? "Stellar testnet did not answer" : "Reading the market from Stellar testnet"}
+            </h3>
+            <p>
+              {chainState === "error"
+                ? "The series and offers are read live from the chain, and the RPC could not be reached. This page keeps trying."
+                : "Series, offers and prices come straight from the contracts. This takes a few seconds."}
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* The dollar again, as two buttons: the side picked here is the one the ticket below buys. */}
+            <div className="tk-plates" role="group" aria-label="Coupon side">
+              {(["UP", "DOWN"] as const).map((s) => {
+                const offers = offersFor(s);
+                const { cap, floor, payoutUp } = active.series;
+                const figure = isSettled
+                  ? formatPrice(s === "UP" ? payoutUp : cap - floor - payoutUp)
+                  : offers[0]
+                    ? formatPrice(offers[0].price)
+                    : "No offers";
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    className="tk-plate"
+                    data-side={s}
+                    aria-pressed={tab === "mint" || side === s}
+                    onClick={() => {
+                      setSide(s);
+                      if (tab === "mint") setTab("buy");
+                    }}
+                  >
+                    <span className="tk-plate__name">{s}</span>
+                    <span className="tk-plate__n" style={{ "--len": figure.length } as React.CSSProperties}>
+                      {figure}
                     </span>
-                    {readyToSettle && (
-                      <button
-                        type="button"
-                        className="tk-btn tk-btn--sm tk-btn--primary"
-                        disabled={busy}
-                        onClick={wallet ? handleSettle : onOpenWalletModal}
-                      >
-                        {busy ? "Waiting for Stellar…" : "Settle"}
-                      </button>
-                    )}
-                  </div>
+                    <span className="tk-plate__who">
+                      {isSettled
+                        ? "What each coupon paid."
+                        : s === "UP"
+                          ? "For renters. Pays when H100 hours get dearer."
+                          : "For GPU owners. Pays when they get cheaper."}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="tk-market">
+              <div className="tk-market__view">
+                <div className="tk-market__state">
+                  <p>
+                    {isSettled
+                      ? active.periodsCounted === 0
+                        ? "Settled with no recorded price: UP and DOWN each pay half."
+                        : `Settled at ${formatPrice(active.series.average)}.`
+                      : readyToSettle
+                        ? "Ready to settle."
+                        : ended
+                          ? `Ended ${dateFromUtcPeriod(lastPeriod)} UTC without the prices a normal settlement needs. The fallback rule applies in ${formatUntil((lastPeriod + GRACE_PERIODS) * 86400)}.`
+                          : `Open until the end of ${dayLabel(lastPeriod)}, UTC.`}
+                  </p>
+                  {readyToSettle && (
+                    <button
+                      type="button"
+                      className="tk-btn tk-btn--sm tk-btn--primary"
+                      disabled={busy}
+                      onClick={wallet ? handleSettle : onOpenWalletModal}
+                    >
+                      {busy ? "Waiting for Stellar…" : "Settle"}
+                    </button>
+                  )}
+                  {isOracleStale ? (
+                    <p>
+                      <span className="tk-dot tk-dot--down" /> <strong>The price feed is stale.</strong> The latest fixing is
+                      more than 30 hours old
+                      {latestFixing && `: ${formatPrice(latestFixing.fixing.median)} on ${dayLabel(latestFixing.period)}`}.
+                    </p>
+                  ) : (
+                    !todayHasFixing && (
+                      <p>
+                        <span className="tk-dot" /> <strong>No price recorded yet today.</strong> Last one:{" "}
+                        {latestFixing
+                          ? `${formatPrice(latestFixing.fixing.median)} on ${dayLabel(latestFixing.period)}`
+                          : "none yet"}
+                        . Trading continues.
+                      </p>
+                    )
+                  )}
                 </div>
 
-                {(isOracleStale || !todayHasFixing) && (
-                  <div className="tk-notes">
-                    {isOracleStale && (
-                      <div className="tk-note tk-note--warn">
-                        <span>
-                          <strong>The price feed is stale.</strong> The latest fixing is more than 30 hours old.
-                        </span>
-                      </div>
-                    )}
-                    {!todayHasFixing && (
-                      <div className="tk-note">
-                        <span>
-                          <strong>No price recorded yet today.</strong> Last recorded day:{" "}
-                          {latestFixing
-                            ? `${dateFromUtcPeriod(latestFixing.period)} at ${formatPrice(latestFixing.fixing.median)}`
-                            : "none yet"}
-                          . Trading continues as usual.
-                        </span>
-                      </div>
+                <WeekChart bundle={active} currentPeriod={currentPeriod} priceOn={priceOn} />
+
+                {!isSettled && (
+                  <div className="tk-offers">
+                    <h3 className="tk-h3">Offers on the board</h3>
+                    {active.offers.length === 0 ? (
+                      <p className="tk-muted">No offers right now. Mint a pair and keep the side you need instead.</p>
+                    ) : (
+                      <ul>
+                        {(["UP", "DOWN"] as const).flatMap(board).map((o) => (
+                          <li key={o.id}>
+                            <span className="tk-side">
+                              <span className={`tk-dot ${o.side === "UP" ? "tk-dot--up" : "tk-dot--down"}`} />
+                              {o.side}
+                            </span>
+                            <strong>{formatPrice(o.price)}</strong>
+                            <span>{countOf(o.amount, "coupon")}</span>
+                            <span className="tk-offers__who" title={o.owner}>
+                              #{o.id} from{" "}
+                              {isOwn(o)
+                                ? "you"
+                                : deployments?.accounts.bot === o.owner
+                                  ? "the market-maker bot"
+                                  : shortAddr(o.owner)}
+                            </span>
+                            {isOwn(o) ? (
+                              <a className="tk-btn tk-btn--sm" href="#portfolio">
+                                Manage
+                              </a>
+                            ) : (
+                              <button type="button" className="tk-btn tk-btn--sm" onClick={() => pick(o)}>
+                                Select
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </div>
                 )}
+              </div>
 
-                <dl className="tk-facts">
-                  <div>
-                    <dt>H100 index today</dt>
-                    <dd>{todayHasFixing && latestFixing ? formatUsd(latestFixing.fixing.median, 7) : "Not recorded yet"}</dd>
-                  </div>
-                  <div>
-                    <dt>
-                      {isSettled ? "Settled average" : "Running average"} ({active.periodsCounted} of{" "}
-                      {active.series.nPeriods} days)
-                    </dt>
-                    <dd>
-                      {isSettled
-                        ? formatUsd(active.series.average, 7)
-                        : active.periodsCounted > 0
-                          ? formatUsd(active.runningAverage, 7)
-                          : "No fixings yet"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Window (UTC days)</dt>
-                    <dd>
-                      {dateFromUtcPeriod(active.series.firstPeriod)} to {dateFromUtcPeriod(lastPeriod)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Offers on the board</dt>
-                    <dd>{active.offers.length} of 50</dd>
-                  </div>
-                </dl>
-
-                <div className="tk-market">
-                  <div className="tk-board">{(["UP", "DOWN"] as const).map(board)}</div>
-
-                  <div className="tk-order">
+              <div className="tk-order">
+                {isSettled ? (
+                  <>
+                    <h3 className="tk-h3">This series is settled.</h3>
+                    <p>Its coupons no longer trade. Each one you hold can be swapped for what it paid.</p>
+                    <a className="tk-btn tk-btn--primary tk-btn--block" href="#portfolio">
+                      Redeem in Portfolio
+                    </a>
+                  </>
+                ) : (
+                  <>
                     <div className="tk-seg" role="group" aria-label="What to do">
                       {TABS.map(([id, label]) => (
                         <button
@@ -454,29 +435,9 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                       ))}
                     </div>
 
-                    {tab !== "mint" && (
-                      <div className="tk-field">
-                        <span className="tk-label">Side</span>
-                        <div className="tk-seg" role="group" aria-label="Coupon side">
-                          {(["UP", "DOWN"] as const).map((s) => (
-                            <button
-                              key={s}
-                              type="button"
-                              className="tk-seg__btn"
-                              data-tone={s === "UP" ? "up" : "down"}
-                              aria-pressed={side === s}
-                              onClick={() => setSide(s)}
-                            >
-                              {s}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="tk-field">
-                      <label htmlFor="market-hours" className="tk-label">
-                        {tab === "mint" ? "Pairs (1 pair = 1 UP + 1 DOWN)" : "GPU-hours (1 coupon each)"}
+                    <div className="tk-order__hours">
+                      <label htmlFor="market-hours">
+                        {tab === "mint" ? "Pairs of UP and DOWN" : `${side} coupons, one per GPU-hour`}
                       </label>
                       <input
                         id="market-hours"
@@ -484,8 +445,8 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                         inputMode="decimal"
                         min="1"
                         step="1"
-                        className="tk-input tk-num"
                         value={hoursInput}
+                        style={{ "--len": hoursInput.length } as React.CSSProperties}
                         onChange={(e) => setHoursInput(e.target.value)}
                       />
                     </div>
@@ -517,7 +478,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                             <strong className="tk-num">{formatCoupons(available)}</strong>
                           </div>
                           <div>
-                            <span>Cost at the best prices</span>
+                            <span>Cost at best prices</span>
                             <strong className="tk-num">{formatCost(fillCost)} TUSD</strong>
                           </div>
                           {filled > 0n && (
@@ -570,7 +531,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                       </div>
                     )}
 
-                    {ended && !isSettled && (
+                    {ended && (
                       <div className="tk-note tk-note--warn">
                         <span>
                           This series is past its last day, so what its coupons pay is already decided. Buying here no
@@ -579,9 +540,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                       </div>
                     )}
 
-                    {isSettled ? (
-                      <div className="tk-note">This series is settled. Redeem your coupons in Portfolio.</div>
-                    ) : !wallet ? (
+                    {!wallet ? (
                       <button type="button" className="tk-btn tk-btn--primary tk-btn--block" onClick={onOpenWalletModal}>
                         Connect wallet to trade
                       </button>
@@ -592,7 +551,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                         disabled={busy || amount <= 0n || shortOfOffers || shortOfDollars}
                         onClick={handleBuy}
                       >
-                        {busy ? "Waiting for Stellar…" : `Buy ${hoursInput || 0} ${side}`}
+                        {busy ? "Waiting for Stellar…" : `Buy ${formatCoupons(amount)} ${side}`}
                       </button>
                     ) : tab === "mint" ? (
                       <button
@@ -601,7 +560,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                         disabled={busy || amount <= 0n || shortOfDollars}
                         onClick={handleMint}
                       >
-                        {busy ? "Waiting for Stellar…" : `Mint ${hoursInput || 0} pairs`}
+                        {busy ? "Waiting for Stellar…" : `Mint ${countOf(amount, "pair")}`}
                       </button>
                     ) : (
                       <button
@@ -610,17 +569,17 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                         disabled={busy || amount <= 0n}
                         onClick={handlePlace}
                       >
-                        {busy ? "Waiting for Stellar…" : `List ${hoursInput || 0} ${side} at $${offerPriceInput || 0}`}
+                        {busy ? "Waiting for Stellar…" : `List ${formatCoupons(amount)} ${side} at $${offerPriceInput || 0}`}
                       </button>
                     )}
 
-                    {shortOfOffers && !isSettled && (
+                    {shortOfOffers && (
                       <div className="tk-note">
                         <span>
                           <strong>
-                            Only {formatCoupons(available)} {side} available.
+                            {available > 0n ? `Only ${formatCoupons(available)} ${side} available.` : `No ${side} for sale right now.`}
                           </strong>{" "}
-                          Mint {formatCoupons(amount)} pairs for {formatUsd(mintCost, 2)} TUSD, keep the {side} side
+                          Mint {countOf(amount, "pair")} for {formatUsd(mintCost, 2)} TUSD, keep the {side} side
                           and list the {other} side at your price:
                         </span>
                         <div className="tk-inline">
@@ -646,50 +605,51 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                         </div>
                       </div>
                     )}
+                  </>
+                )}
 
-                    {done && (
-                      <div className="tk-note tk-note--ok" role="status">
-                        <span>{done.text}</span>
-                        {done.tx && <TxLink hash={done.tx}>View transaction</TxLink>}
-                      </div>
-                    )}
-                    {error && <ErrorNote error={error} />}
+                {done && (
+                  <div className="tk-note tk-note--ok" role="status">
+                    <span>{done.text}</span>
+                    {done.tx && <TxLink hash={done.tx}>View transaction</TxLink>}
                   </div>
-                </div>
-              </>
+                )}
+                {error && <ErrorNote error={error} />}
+              </div>
+            </div>
+          </>
+        )}
+
+        {active && (
+          <div className="tk-settled">
+            {settled.length === 0 ? (
+              <p className="tk-muted">
+                No series has settled yet. That happens once its last day’s price is recorded, or three days after it ends.
+              </p>
+            ) : (
+              <ul>
+                {settled.map((b) => {
+                  const tx = b.settleTx || history.settleTx[b.series.id];
+                  return (
+                    <li key={b.series.id}>
+                      <strong>{b.label}</strong>
+                      <span className="tk-num">
+                        {b.periodsCounted === 0 ? "no recorded price" : `average ${formatPrice(b.series.average)}`} · UP{" "}
+                        {formatPrice(b.series.payoutUp)} · DOWN{" "}
+                        {formatPrice(b.series.cap - b.series.floor - b.series.payoutUp)}
+                      </span>
+                      {tx ? (
+                        <TxLink hash={tx}>Settle transaction</TxLink>
+                      ) : (
+                        <span className="tk-muted">Settle transaction is older than the RPC keeps</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </div>
-        </div>
-
-        <div className="tk-settled">
-          <h3 className="tk-h3">Settled series</h3>
-          {settled.length === 0 ? (
-            <p className="tk-muted">
-              None yet. A series settles once its last day's price is recorded, or three days after it ends.
-            </p>
-          ) : (
-            <ul>
-              {settled.map((b) => {
-                const tx = b.settleTx || history.settleTx[b.series.id];
-                return (
-                  <li key={b.series.id}>
-                    <strong>{b.label}</strong>
-                    <span className="tk-num">
-                      {b.periodsCounted === 0 ? "no recorded price" : `average ${formatPrice(b.series.average)}`} · UP{" "}
-                      {formatPrice(b.series.payoutUp)} · DOWN{" "}
-                      {formatPrice(b.series.cap - b.series.floor - b.series.payoutUp)}
-                    </span>
-                    {tx ? (
-                      <TxLink hash={tx}>Settle transaction</TxLink>
-                    ) : (
-                      <span className="tk-muted">Settle transaction is older than the RPC keeps</span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
+        )}
       </div>
     </section>
   );

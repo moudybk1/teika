@@ -1,55 +1,67 @@
 import React, { useState } from "react";
 import type { DeploymentsJson } from "@teika/clients";
 import { explorerContractUrl } from "../lib/format";
-import { TeikaLogo } from "./TeikaLogo";
-import { Ext, Rings, TxLink } from "./ui";
+import { Ext, TxLink } from "./ui";
 
-const COMMANDS = [
+const commands = (day = "2026-12-18") => [
   {
-    label: "Demo",
-    cmd: "npm install && npm run demo",
-    note: "No secrets. Funds two fresh testnet accounts, trades both sides, reports seven prices averaging $4.03, settles, redeems, and prints a link for every transaction.",
+    cmd: "npm run demo",
+    note: "After npm install, needs no secrets. Funds two fresh testnet accounts, trades both sides, reports seven prices averaging $4.03, settles, redeems, and prints a link for every transaction.",
   },
   {
-    label: "Verify a day",
-    cmd: "npm run verify 2026-12-18",
+    cmd: `npm run verify ${day}`,
     note: "Hashes that day's CSV, recomputes the H100 median, and compares both with what the oracle stored.",
   },
   {
-    label: "x402 agent",
     cmd: "npm run agent",
     note: "Asks the index API for the latest price, gets HTTP 402, pays 0.01 TUSD through x402 on Stellar testnet, then takes the cheapest matching offer.",
   },
 ];
 
-const HONESTY = [
+const HONESTY: Array<[string, React.ReactNode]> = [
   ["Contracts and settlement", "Real, on Stellar testnet"],
-  ["Daily H100 prices", "Real, from a public CSV (CC BY 4.0)"],
+  // The licence asks for this credit, and this is the only place on the page that gives it.
+  [
+    "Daily H100 prices",
+    <>
+      Real, from{" "}
+      <a className="tk-link" href="https://gpurentalprices.com/" target="_blank" rel="noreferrer">
+        GPU Rental Prices
+        <Ext />
+      </a>{" "}
+      (CC BY 4.0)
+    </>,
+  ],
   ["Dollars", "TUSD from a faucet, worth nothing"],
   ["Liquidity", "A labelled market-maker bot"],
   ["Price oracle", "One reporter key, checked by on-chain guards"],
 ];
 
-export const ClosingDarkSection: React.FC<{ deployments: DeploymentsJson | null }> = ({ deployments }) => {
-  const [tab, setTab] = useState(0);
-  const active = COMMANDS[tab]!;
+export const ClosingDarkSection: React.FC<{ deployments: DeploymentsJson | null; day?: string }> = ({ deployments, day }) => {
+  const [copied, setCopied] = useState<string | null>(null);
 
   return (
-    <section className="tk-scene" id="run">
-      <Rings at={[["99%", "30%", "24vw", 90]]} />
+    <section className="tk-scene tk-run" id="run" data-zone="night">
       <div className="tk-wrap">
-        <div className="tk-close">
+        <h2 className="tk-h2">Run all of it yourself.</h2>
+
+        <ul className="tk-cmds">
+          {commands(day).map(({ cmd, note }) => (
+            <li key={cmd}>
+              <button type="button" onClick={() => navigator.clipboard?.writeText(cmd).then(() => setCopied(cmd), () => {})}>
+                <code>{cmd}</code>
+                <span className="tk-cmds__copy" role="status">
+                  {copied === cmd ? "Copied" : "Copy"}
+                </span>
+              </button>
+              <p>{note}</p>
+            </li>
+          ))}
+        </ul>
+
+        <div className="tk-honest">
           <div>
-            <div className="tk-scene__head">
-              <h2 className="tk-h2">
-                Run it yourself{" "}
-                <span className="tk-tone">with one command and no secrets.</span>
-              </h2>
-              <p className="tk-lead">
-                Every contract, report and settlement on this page is public on Stellar testnet. Here is what is real and
-                what stands in for the real thing.
-              </p>
-            </div>
+            <h3 className="tk-h3">What is real here</h3>
             <dl className="tk-ledger">
               {HONESTY.map(([what, how]) => (
                 <div key={what}>
@@ -60,51 +72,22 @@ export const ClosingDarkSection: React.FC<{ deployments: DeploymentsJson | null 
             </dl>
           </div>
 
-          <div className="tk-stack">
-            <div className="tk-window" data-cut="right">
-              <div className="tk-window__pane">
-                <div className="tk-bar">
-                  <div className="tk-tabs" role="tablist" aria-label="Commands">
-                    {COMMANDS.map((c, i) => (
-                      <button
-                        key={c.label}
-                        type="button"
-                        role="tab"
-                        aria-selected={i === tab}
-                        className="tk-tab"
-                        onClick={() => setTab(i)}
-                      >
-                        {c.label}
-                      </button>
-                    ))}
-                  </div>
-                  <span className="tk-muted" style={{ fontSize: 13 }}>
-                    Node 22 or newer
-                  </span>
-                </div>
-                <div className="tk-pad">
-                  <pre className="tk-code">{active.cmd}</pre>
-                  <p className="tk-muted" style={{ margin: "14px 0 0", fontSize: 14 }}>
-                    {active.note}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {deployments && (
+          {deployments && (
+            <div>
+              <h3 className="tk-h3">Where it lives on Stellar testnet</h3>
               <dl className="tk-ledger">
                 {(["oracle", "market", "tusd"] as const).map((name) => (
                   <div key={name}>
-                    <dt>{name === "tusd" ? "Test dollar contract" : `${name[0]!.toUpperCase()}${name.slice(1)} contract`}</dt>
+                    <dt>{name === "tusd" ? "Test dollar" : name === "oracle" ? "Oracle" : "Market"}</dt>
                     <dd>
                       <a
                         className="tk-link tk-num"
-                        style={{ fontSize: 13 }}
                         href={explorerContractUrl(deployments.contracts[name])}
+                        title={deployments.contracts[name]}
                         target="_blank"
                         rel="noreferrer"
                       >
-                        {deployments.contracts[name]}
+                        {deployments.contracts[name].slice(0, 10)}…{deployments.contracts[name].slice(-10)}
                         <Ext />
                       </a>
                     </dd>
@@ -112,31 +95,20 @@ export const ClosingDarkSection: React.FC<{ deployments: DeploymentsJson | null 
                 ))}
                 {deployments.demo_sample?.settle_tx && (
                   <div>
-                    <dt>Demo settlement at ${deployments.demo_sample.average_usd}</dt>
+                    <dt>Demo settled at ${Number(deployments.demo_sample.average_usd).toFixed(2)}</dt>
                     <dd>
                       <TxLink hash={deployments.demo_sample.settle_tx}>
-                        <span className="tk-num" style={{ fontSize: 13 }}>
-                          {deployments.demo_sample.settle_tx.slice(0, 16)}…
+                        <span className="tk-num">
+                          {deployments.demo_sample.settle_tx.slice(0, 10)}…{deployments.demo_sample.settle_tx.slice(-10)}
                         </span>
                       </TxLink>
                     </dd>
                   </div>
                 )}
               </dl>
-            )}
-          </div>
+            </div>
+          )}
         </div>
-
-        <footer className="tk-foot">
-          <span>
-            Price index data:{" "}
-            <a href="https://gpurentalprices.com/" target="_blank" rel="noreferrer">
-              GPU Rental Prices
-            </a>{" "}
-            (CC BY 4.0) · Inspired by PIRY &amp; Rackrate (Monad Metropolis) · Testnet only, no real funds.
-          </span>
-          <TeikaLogo height={22} />
-        </footer>
       </div>
     </section>
   );

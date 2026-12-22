@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { TeikaLogo } from "./TeikaLogo";
 import { formatUsd, shortAddr } from "../lib/format";
 import type { WalletSession } from "../lib/stellar";
@@ -33,6 +33,37 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenWalletModal,
   onDisconnect,
 }) => {
+  // Over a Deep Carbon scene the nav wears the brand's dark-surface colours: whichever zone crosses
+  // the line through the middle of the bar decides.
+  useEffect(() => {
+    const over = new Set<Element>();
+    const line = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) e.isIntersecting ? over.add(e.target) : over.delete(e.target);
+        document.documentElement.toggleAttribute("data-night", over.size > 0);
+      },
+      { rootMargin: "-36px 0px -99% 0px" },
+    );
+    for (const zone of document.querySelectorAll("[data-zone='night']")) line.observe(zone);
+    return () => line.disconnect();
+  }, []);
+
+  // An open menu also closes on Escape and on a press anywhere else.
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
+      for (const menu of document.querySelectorAll<HTMLDetailsElement>(".tk-menu[open]")) {
+        if (e instanceof KeyboardEvent || !menu.contains(e.target as Node)) menu.open = false;
+      }
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, []);
+
   const links = (className?: string) =>
     NAV_ITEMS.map((item) => (
       <a
