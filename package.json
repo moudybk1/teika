@@ -27,6 +27,9 @@
     "test": "cargo test && npm run test:ts",
     "test:ts": "npm run build:packages && node --experimental-strip-types --test packages/index/test/index.test.ts apps/api/test/api.test.ts"
   },
+  "overrides": {
+    "axios": "^1.21.0"
+  },
   "devDependencies": {
     "typescript": "^5.8.2"
   }
