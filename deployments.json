@@ -21,7 +21,8 @@
       "first_period": 20805,
       "n_periods": 3,
       "min_periods": 2,
-      "create_tx": "1314b4f0396be4ee139ea8d63c70edf904c162a42dd8b75b7f5f7bd028d8fd46"
+      "create_tx": "1314b4f0396be4ee139ea8d63c70edf904c162a42dd8b75b7f5f7bd028d8fd46",
+      "settle_tx": "ea2b53cd7c42c540bbb415ec5dabb08920501ff9321d4729554357ff506a5092"
     },
     {
       "id": 1,
