@@ -35,7 +35,7 @@ interface AgentConfig {
   gpu_hours: number;
   side: SideName;
   max_spend_tusd: number;
-  api_url: string;
+  api_url?: string;
 }
 
 async function main() {
@@ -50,6 +50,13 @@ async function main() {
   if (!Number.isInteger(cfg.gpu_hours) || cfg.gpu_hours <= 0) {
     throw new Error(`gpu_hours must be a whole number above zero, got ${cfg.gpu_hours}.`);
   }
+  // Checked before anything is paid for.
+  if (cfg.side !== "UP" && cfg.side !== "DOWN") {
+    throw new Error(`side must be "UP" or "DOWN", got ${JSON.stringify(cfg.side)}.`);
+  }
+  if (!Number.isFinite(cfg.max_spend_tusd) || cfg.max_spend_tusd <= 0) {
+    throw new Error(`max_spend_tusd must be a number above zero, got ${cfg.max_spend_tusd}.`);
+  }
 
   const rpcUrl = process.env["STELLAR_RPC_URL"] || deployments.rpc_url || DEFAULT_RPC_URL;
   const passphrase =
@@ -58,7 +65,7 @@ async function main() {
   const ctx = createStellarContext(rpcUrl, passphrase);
 
   // Use external API if reachable, else boot an ephemeral in-process x402 API server
-  let baseUrl = (process.env["X402_API_URL"] || cfg.api_url).replace(/\/$/, "");
+  let baseUrl = (process.env["X402_API_URL"] || cfg.api_url || "").replace(/\/$/, "");
   let localServer: ReturnType<typeof createApiServer> | null = null;
   try {
     const probe = await fetch(`${baseUrl}/health`);
@@ -141,6 +148,7 @@ async function main() {
       if (s.status !== "Open" || currentPeriod > s.firstPeriod + s.nPeriods - 1) continue;
       for (const o of await market.boardOffers(sid)) {
         if (o.side !== cfg.side || o.amount < targetCoupons) continue;
+        if (o.price > s.cap - s.floor) continue; // dearer than the most a coupon can pay
         if (!chosenOffer || o.price < chosenOffer.price) {
           chosenOffer = { id: o.id, seriesId: sid, price: o.price, amount: o.amount };
         }
@@ -155,7 +163,7 @@ async function main() {
     const totalCost = (targetCoupons * chosenOffer.price + PRICE_SCALE - 1n) / PRICE_SCALE;
     if (totalCost > capScaled) {
       throw new Error(
-        `Estimated hedge cost $${formatScaledToUsd(totalCost, 2)} exceeds max_spend_tusd=$${cfg.max_spend_tusd}`,
+        `Estimated hedge cost $${formatScaledToUsd(totalCost)} exceeds max_spend_tusd=$${cfg.max_spend_tusd}`,
       );
     }
 
@@ -176,7 +184,7 @@ async function main() {
           series_id: chosenOffer.seriesId,
           offer_id: chosenOffer.id,
           coupon_price_usd: formatScaledToUsd(chosenOffer.price, 4),
-          total_cost_tusd: formatScaledToUsd(totalCost, 2),
+          total_cost_tusd: formatScaledToUsd(totalCost),
           payment_hash: paymentHash,
           payment_explorer: explorerTxUrl(paymentHash),
           trade_hash: takeRes.txHash,

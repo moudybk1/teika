@@ -25,7 +25,7 @@
     "agent": "npm run build:packages && node --experimental-strip-types apps/agent/src/index.ts",
     "typecheck": "tsc -p packages/index/tsconfig.json --noEmit && tsc -p packages/clients/tsconfig.json --noEmit && tsc -p apps/reporter/tsconfig.json --noEmit && tsc -p apps/bot/tsconfig.json --noEmit && tsc -p apps/demo/tsconfig.json --noEmit && tsc -p apps/api/tsconfig.json --noEmit && tsc -p apps/agent/tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit",
     "test": "cargo test && npm run test:ts",
-    "test:ts": "npm run build:packages && node --experimental-strip-types --test packages/index/test/index.test.ts apps/api/test/api.test.ts"
+    "test:ts": "npm run build:packages && node --experimental-strip-types --test packages/index/test/index.test.ts apps/api/test/api.test.ts apps/web/test/wheel.test.ts apps/web/test/format.test.ts"
   },
   "overrides": {
     "axios": "^1.21.0"

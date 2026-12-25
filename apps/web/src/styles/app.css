@@ -1,44 +1,53 @@
 /* Teika web.
-   A Deep Carbon hero with a graphics card whose fans wander while its Cobalt strip burns steadily
-   (a WebGL scene, see HeroSection.tsx), then a Porcelain page of white panels and pill controls.
-   Almost no chrome: the nav floats, the
-   panels are glass, Cobalt marks the one action in a panel, and one dark panel holds the proof. */
+   Industrial hardware in a studio: a Deep Carbon stage where a graphics card (lib/card.ts) dives into
+   its own fins and the fins become the day's cloud prices, then Porcelain sections with firm corners,
+   Titanium lines and one Cobalt action each. Goldman is kept for the giant one-line figures. */
 
-/* ---------- Layout ---------- */
+/* ---------- Layout and type ---------- */
 
 .tk-wrap {
   width: min(100% - 2 * var(--gutter), var(--wrap));
   margin-inline: auto;
 }
 
-.tk-scene {
-  position: relative;
-  padding-block: clamp(96px, 15vh, 176px);
-}
-
-.tk-scene > .tk-wrap {
-  position: relative;
-  z-index: 1;
-}
-
-.tk-scene__head {
-  max-width: 860px;
-  margin: 0 auto clamp(40px, 7vh, 76px);
-  text-align: center;
-}
-
-/* Headline on the left, the sentence that explains it on the right. */
-.tk-scene__head--split {
+/* A screen of the page. The mouse wheel goes from one to the next (lib/wheel.ts stops at every
+   [data-stop]), so on a desktop each fills the window and holds one thing whole. */
+.tk-panel {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 20px clamp(32px, 6vw, 96px);
-  align-items: end;
-  max-width: none;
-  text-align: left;
+  align-content: center;
+  padding-block: clamp(88px, 12vw, 184px);
 }
 
-.tk-scene__head--split .tk-lead {
-  margin: 0 0 6px;
+.tk-panel[hidden] {
+  display: none;
+}
+
+/* A panel opens with room of its own, so a jump to one runs it up under the nav. */
+[data-stop],
+.tk-ask,
+.tk-how,
+.tk-trade,
+.tk-proof,
+.tk-run {
+  scroll-margin-top: calc(-1 * var(--nav-h));
+}
+
+/* On a small window they are plain sections, and the second of a pair carries straight on. It has
+   no room of its own at the top, so a jump to it stops short of the nav. */
+@media (max-width: 1020px), (max-height: 619px) {
+  .tk-panel + .tk-panel,
+  .tk-proof__stage + .tk-panel,
+  .tk-holds {
+    padding-top: 0;
+    scroll-margin-top: 24px;
+  }
+}
+
+@media (min-width: 1021px) and (min-height: 620px) {
+  .tk-panel {
+    min-height: 100svh;
+    padding-block: calc(var(--nav-h) + 24px) 40px;
+  }
 }
 
 .tk-h1,
@@ -46,138 +55,58 @@
   margin: 0;
   font-family: var(--font-heading);
   font-weight: 700;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
-/* One gradient across the whole headline, on the dark surface: Porcelain into a Cobalt light
-   enough to read on Deep Carbon. */
 .tk-h1 {
-  display: inline-block;
-  font-size: clamp(2.1rem, min(4.3vw, 8svh), 4.25rem);
-  line-height: 1.07;
-  letter-spacing: -0.03em;
-  background-image: linear-gradient(
-    90deg,
-    var(--tk-porcelain) 30%,
-    var(--tk-night-cobalt)
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-size: clamp(min(2.5rem, 11.2vw), min(5.2vw, 9.4svh), 6.25rem);
+  line-height: 0.98;
 }
 
 .tk-h2 {
-  font-size: clamp(2rem, 3.7vw, 3.4rem);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-}
-
-/* Second headline line: same size, light weight. */
-.tk-tone {
-  display: block;
-  font-weight: 400;
-}
-
-.tk-eyebrow {
-  margin: 0 0 14px;
-  color: var(--tk-night-soft);
-  font-size: clamp(0.8125rem, 1.25vw, 1rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.tk-lead {
-  max-width: 54ch;
-  margin: 20px auto 0;
-  color: var(--tk-ink-soft);
-  font-size: 1.125rem;
-  text-wrap: pretty;
-}
-
-.tk-lead code {
-  color: var(--tk-carbon);
-  font-size: 0.9em;
+  font-size: clamp(2.25rem, 4.9vw, 5.25rem);
+  line-height: 1;
 }
 
 .tk-h3 {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.tk-lead {
+  max-width: 52ch;
+  margin: 0 0 4px;
+  font-size: 1.125rem;
+  text-wrap: balance;
 }
 
 .tk-muted {
   color: var(--tk-ink-soft);
 }
 
-/* Matte spheres that float behind a scene and drift with the scroll, lit from the upper right
-   like the one in the hero. The last stop is the light the page throws back onto the far edge. */
-.tk-rings {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.tk-rings i {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: var(--d);
-  aspect-ratio: 1;
+.tk-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  translate: -50% -50%;
-  background-image: radial-gradient(
-    circle farthest-side at 66% 24%,
-    var(--tk-white) 0% 12%,
-    var(--tk-pearl-lit) 36%,
-    var(--tk-pearl-mid) 60%,
-    var(--tk-pearl-core) 90%,
-    var(--tk-pearl-mid) 100%
-  );
+  background-color: var(--tk-slate);
 }
 
-/* ---------- Window: the framed panel every scene is built around ---------- */
-
-/* A translucent frame around one solid pane. Nothing inside the pane is boxed again. */
-.tk-window {
-  padding: 12px;
-  border: var(--glass-edge);
-  border-radius: var(--radius-lg);
-  background-color: var(--glass);
-  box-shadow: var(--shadow-float);
+.tk-dot--up {
+  background-color: var(--tk-up);
 }
 
-.tk-window__pane {
-  min-width: 0;
-  overflow: clip;
-  border: var(--line);
-  border-radius: var(--radius-md);
-  background-color: var(--tk-white);
+.tk-dot--down {
+  background-color: var(--tk-down);
 }
 
-.tk-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  padding: 14px 22px;
-  border-bottom: var(--line);
-}
-
-.tk-bar .tk-num {
-  white-space: nowrap;
-}
-
-.tk-pad {
-  padding: 24px;
-}
-
-/* ---------- Navigation: floats over the page, no bar ---------- */
+/* ---------- Navigation ---------- */
 
 .tk-nav {
   position: fixed;
@@ -188,21 +117,9 @@
   align-items: center;
   gap: 24px;
   height: var(--nav-h);
-  padding-inline: var(--gutter);
-}
-
-/* A veil of blur so panels passing underneath never fight the links. */
-.tk-nav::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 -28px;
-  z-index: -1;
-  background-image: linear-gradient(color-mix(in srgb, var(--tk-porcelain) 82%, transparent) 30%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  -webkit-mask-image: linear-gradient(#000 45%, transparent);
-  mask-image: linear-gradient(#000 45%, transparent);
-  pointer-events: none;
+  padding-inline: var(--edge);
+  background-color: var(--tk-porcelain);
+  transition: background-color 240ms var(--ease-out);
 }
 
 .tk-nav__brand {
@@ -214,13 +131,13 @@
 
 .tk-nav__links {
   display: flex;
-  gap: clamp(18px, 2.4vw, 34px);
+  gap: clamp(18px, 2.4vw, 36px);
 }
 
 .tk-nav__link {
   display: inline-grid;
-  padding-block: 8px;
-  color: var(--tk-ink-soft);
+  padding-block: 10px;
+  color: var(--tk-carbon);
   font-size: 15px;
   text-decoration: none;
   white-space: nowrap;
@@ -237,7 +154,7 @@
 }
 
 .tk-nav__link:hover {
-  color: var(--tk-carbon);
+  color: var(--tk-cobalt);
 }
 
 .tk-nav__link[aria-current='true'] {
@@ -245,9 +162,9 @@
   font-weight: 600;
 }
 
-/* Over the Deep Carbon hero the nav wears the brand's dark-surface colours. */
-:root[data-night] .tk-nav::before {
-  background-image: linear-gradient(color-mix(in srgb, var(--tk-carbon) 82%, transparent) 30%, transparent);
+/* Over a Deep Carbon scene the nav wears the brand's dark-surface colours. */
+:root[data-night] .tk-nav {
+  background-color: var(--tk-carbon);
 }
 
 :root[data-night] .tk-nav__brand {
@@ -261,10 +178,11 @@
 
 :root[data-night] .tk-nav__link:hover,
 :root[data-night] .tk-nav__link[aria-current='true'] {
-  color: var(--tk-porcelain);
+  color: var(--tk-white);
 }
 
-:root[data-night] .tk-nav :focus-visible {
+:root[data-night] .tk-nav :focus-visible,
+[data-zone='night'] :focus-visible {
   outline-color: var(--tk-porcelain);
 }
 
@@ -278,22 +196,6 @@
 /* The section list as a menu, for screens too narrow for the row of links. */
 .tk-nav__more {
   display: none;
-}
-
-.tk-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--tk-slate);
-}
-
-.tk-dot--up {
-  background-color: var(--tk-up);
-}
-
-.tk-dot--down {
-  background-color: var(--tk-down);
 }
 
 .tk-menu {
@@ -310,17 +212,19 @@
 
 .tk-menu__panel {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 8px);
   right: 0;
   z-index: 2;
   display: grid;
   gap: 10px;
   min-width: 230px;
   padding: 16px;
-  border-radius: var(--radius-md);
+  border: var(--line);
+  border-radius: var(--radius);
   background-color: var(--tk-white);
   box-shadow: var(--shadow-float);
-  font-size: 14px;
+  color: var(--tk-carbon);
+  font-size: 15px;
 }
 
 .tk-menu__panel > a {
@@ -329,65 +233,77 @@
 }
 
 .tk-menu__panel > a[aria-current='true'] {
+  color: var(--tk-cobalt);
   font-weight: 600;
 }
 
 /* ---------- Controls ---------- */
 
-/* Default button: a white pill, lifted a little off the page. */
 .tk-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 46px;
-  padding: 0 22px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--tk-titanium);
+  border-radius: var(--radius);
   background-color: var(--tk-white);
-  box-shadow: var(--shadow-pill);
   color: var(--tk-carbon);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 160ms var(--ease-out),
-    translate 120ms var(--ease-out);
+    scale 120ms var(--ease-out);
 }
 
-.tk-btn:hover:not(:disabled, .tk-btn--primary) {
-  background-color: var(--tk-wash);
+.tk-btn:hover:not(:disabled) {
+  background-color: var(--tk-titanium);
 }
 
-.tk-btn:active {
-  translate: 0 1px;
+.tk-btn:active:not(:disabled) {
+  scale: 0.98;
 }
 
 .tk-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-  translate: none;
 }
 
 .tk-btn--primary {
+  border-color: transparent;
   background-color: var(--tk-cobalt);
-  box-shadow: var(--shadow-action);
   color: var(--tk-white);
 }
 
-.tk-btn--primary:hover {
+.tk-btn--primary:hover:not(:disabled) {
   background-color: var(--tk-cobalt-press);
+}
+
+.tk-btn--night {
+  border-color: transparent;
+  background-color: var(--tk-night-raise);
+  color: var(--tk-porcelain);
+}
+
+.tk-btn--night:hover:not(:disabled) {
+  background-color: var(--tk-night-line);
+}
+
+.tk-btn--lg {
+  min-height: 56px;
+  padding: 0 28px;
+  font-size: 17px;
 }
 
 .tk-btn--sm {
   min-height: 36px;
-  padding: 0 16px;
-  border-color: var(--tk-titanium);
-  box-shadow: none;
-  font-size: 13.5px;
+  padding: 0 14px;
+  font-size: 14px;
 }
 
 .tk-btn--block {
@@ -422,45 +338,41 @@
   display: grid;
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
-  gap: 3px;
+  gap: 4px;
   padding: 4px;
-  border: var(--line);
-  border-radius: var(--radius-pill);
-  background-color: var(--tk-wash);
+  border-radius: var(--radius);
+  background-color: var(--tk-titanium);
 }
 
 .tk-seg__btn {
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 16px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: 2px;
   background-color: transparent;
-  color: var(--tk-ink-soft);
-  font-size: 14px;
+  color: var(--tk-carbon);
+  font-size: 15px;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color 160ms var(--ease-out),
-    color 160ms var(--ease-out);
+  transition: background-color 160ms var(--ease-out);
 }
 
 .tk-seg__btn:hover {
-  color: var(--tk-carbon);
+  background-color: color-mix(in srgb, var(--tk-white) 45%, transparent);
 }
 
 .tk-seg__btn[aria-pressed='true'] {
   background-color: var(--tk-white);
-  box-shadow: var(--shadow-pill);
   color: var(--tk-cobalt);
+  font-weight: 600;
 }
 
-/* A side's label stays ink: Cobalt never tells UP from DOWN. */
+/* A side's label stays ink, with its colour as a dot: Cobalt never tells UP from DOWN. */
 .tk-seg__btn[aria-pressed='true'][data-tone] {
   color: var(--tk-carbon);
 }
 
-/* A side keeps its colour as a dot, so the control stays as quiet as the rest. */
 .tk-seg__btn[data-tone]::before {
   content: '';
   display: inline-block;
@@ -468,7 +380,7 @@
   height: 8px;
   margin-right: 8px;
   border-radius: 50%;
-  background-color: var(--tk-titanium);
+  background-color: color-mix(in srgb, var(--tk-slate) 45%, transparent);
   transition: background-color 160ms var(--ease-out);
 }
 
@@ -486,18 +398,18 @@
 }
 
 .tk-label {
-  color: var(--tk-ink-soft);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .tk-input {
   width: 100%;
   min-height: 46px;
-  padding: 0 16px;
-  border: var(--line);
-  border-radius: var(--radius-sm);
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--tk-slate) 40%, var(--tk-titanium));
+  border-radius: var(--radius);
   background-color: var(--tk-white);
-  font-size: 15px;
+  color: var(--tk-carbon);
+  font-size: 16px;
   transition: border-color 160ms var(--ease-out);
 }
 
@@ -513,7 +425,6 @@
   width: 104px;
   min-height: 36px;
   padding: 0 12px;
-  border-radius: var(--radius-xs);
   font-size: 14px;
 }
 
@@ -530,67 +441,796 @@ input[type='range'] {
   accent-color: var(--tk-cobalt);
 }
 
-.tk-tabs {
+/* ---------- Stage: the card, the headline, then the quotes ---------- */
+
+.tk-stage {
+  position: relative;
+  background-color: var(--tk-carbon);
+  color: var(--tk-porcelain);
+}
+
+.tk-stage__pin {
+  position: relative;
+}
+
+/* Where the wheel stops for the quotes: at the end of the pinned scroll, once they have fallen. */
+.tk-stage__end {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tk-card {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100svh;
+  min-height: 620px;
+  pointer-events: none;
+}
+
+.tk-card canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.tk-card canvas[data-ready] {
+  opacity: 1;
+}
+
+/* A picture of the card, for browsers without WebGL. */
+.tk-card img {
+  position: absolute;
+  top: 76px;
+  right: 2.5%;
+  width: auto;
+  height: 46%;
+}
+
+.tk-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 32px clamp(32px, 5vw, 96px);
+  align-content: end;
+  align-items: end;
+  height: 100svh;
+  min-height: 620px;
+  padding: calc(var(--nav-h) + 40px) var(--edge) clamp(24px, 4.5svh, 48px);
+}
+
+.tk-h1 > span {
+  display: block;
+  width: fit-content; /* its width tells the card how far the headline reaches */
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+}
+
+.tk-hero__sub {
+  max-width: 50ch;
+  margin: 18px 0 24px;
+  font-size: clamp(1rem, 1.25vw, 1.1875rem);
+  text-wrap: pretty;
+}
+
+.tk-hero__act {
   display: flex;
   flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* The price: a giant one-line figure, which the brand guide keeps Goldman for. */
+.tk-price {
+  display: grid;
+  justify-items: start;
+  min-width: clamp(300px, 34vw, 620px);
+}
+
+.tk-price__n {
+  font-family: var(--font-logo);
+  font-size: clamp(4rem, min(8.6vw, 17svh), 10rem);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.tk-price__n[data-rolling] {
+  color: var(--tk-night-soft);
+}
+
+.tk-price__who {
+  margin-top: 14px;
+  font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+  font-weight: 600;
+}
+
+.tk-price__src {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin-top: 6px;
+  color: var(--tk-night-soft);
+  font-size: 14px;
+}
+
+/* ---------- Quotes ---------- */
+
+.tk-quotes {
+  position: relative;
+  padding: 72px var(--edge) 88px;
+}
+
+.tk-quotes__copy p {
+  max-width: 46ch;
+  margin: 20px 0 0;
+  font-size: 1.125rem;
+  text-wrap: pretty;
+}
+
+.tk-quotes__say {
+  max-width: 44ch;
+  margin: 28px 0 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 1.9vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.tk-quotes__say strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lying down: one row per cloud, for phones and wherever the stage does not pin. */
+.tk-fins {
+  display: grid;
+  gap: 4px;
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tk-fins li {
+  --names: 124px;
+  position: relative;
+  height: 26px;
+  padding-left: var(--names);
+}
+
+.tk-fins__bar {
+  display: flex;
+  align-items: center;
+  width: calc((100% - 58px) * var(--h));
+  height: 100%;
+  background-color: var(--tk-titanium);
+  color: var(--tk-carbon);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 160ms var(--ease-out);
+}
+
+.tk-fins__name {
+  position: absolute;
+  left: 0;
+  color: var(--tk-porcelain);
+}
+
+.tk-fins__price {
+  position: absolute;
+  top: 3px;
+  left: calc(var(--names) + (100% - var(--names) - 58px) * var(--h) + 8px);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tk-fins li[data-mid] .tk-fins__bar {
+  background-color: var(--tk-cobalt);
+  color: var(--tk-white);
+}
+
+.tk-fins li:not([data-mid]):hover .tk-fins__bar {
+  background-color: var(--tk-white);
+}
+
+/* ---------- Calculator ---------- */
+
+.tk-ask__top {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(32px, 5vw, 88px);
+  align-items: stretch;
+}
+
+.tk-ask__form {
+  display: grid;
+  gap: clamp(24px, 3vw, 44px);
+  align-content: space-between;
+  justify-items: start;
+}
+
+.tk-ask__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+}
+
+.tk-ask__input {
+  --size: min(clamp(5.5rem, 13.5vw, 13.5rem), (100vw - 2 * var(--gutter)) / var(--len) / 0.78);
+  width: calc(var(--len) * 0.7em + 0.24em);
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 6px solid var(--tk-cobalt);
+  border-radius: 0;
+  background-color: transparent;
+  font-family: var(--font-logo);
+  font-size: calc(var(--size));
+  font-weight: 700;
+  height: 0.92em;
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  appearance: textfield;
+  transition: background-color 160ms var(--ease-out);
+}
+
+.tk-ask__input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.tk-ask__input:hover,
+.tk-ask__input:focus-visible {
+  background-color: var(--tk-wash);
+}
+
+.tk-ask__unit {
+  font-family: var(--font-heading);
+  font-size: clamp(1.375rem, 2.2vw, 2.125rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* The one Cobalt field on the page: what the hedge costs. */
+.tk-pay {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: clamp(420px, 62svh, 600px);
+  padding: clamp(24px, 2.8vw, 44px);
+  border-radius: var(--radius);
+  background-color: var(--tk-cobalt);
+  color: var(--tk-white);
+}
+
+.tk-pay p {
+  margin: 0;
+  font-size: 1.0625rem;
+  text-wrap: balance;
+}
+
+.tk-pay .tk-pay__what {
+  margin-bottom: auto;
+  font-family: var(--font-heading);
+  font-size: clamp(1.375rem, 2.2vw, 2.125rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.tk-pay .tk-pay__n {
+  font-family: var(--font-logo);
+  font-size: clamp(3.75rem, 7.2vw, 8rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.tk-pay .tk-btn {
+  margin-top: 14px;
+  border-color: transparent;
+}
+
+.tk-pay :focus-visible {
+  outline-color: var(--tk-white);
+}
+
+/* Three ways the week can go: the grey bar moves, the dark one does not. */
+.tk-paths {
+  display: grid;
+  grid-template-columns: calc(25% - 24px) minmax(0, 1fr) max-content;
+  gap: clamp(20px, 3.6svh, 40px) 24px;
+}
+
+.tk-paths__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0 0 0 25%;
+}
+
+.tk-paths__key i {
+  display: inline-block;
+  width: 22px;
+  height: 12px;
+  margin-right: 6px;
+  background-color: var(--tk-titanium-press);
+}
+
+.tk-paths__key [data-hedged] i {
+  background-color: var(--tk-carbon);
+}
+
+.tk-paths > * {
+  grid-column: 1 / -1;
+}
+
+.tk-path {
+  display: grid;
+  grid-template-columns: subgrid; /* one column of dots for all three outcomes */
+  align-items: center;
+}
+
+.tk-path__if {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 1.8vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.tk-path__if span {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.tk-path__bars {
+  display: grid;
   gap: 4px;
 }
 
-.tk-tab {
-  display: inline-flex;
+.tk-path__bars p {
+  width: calc(100% * var(--w));
+  margin: 0;
+  padding: clamp(8px, 1.5svh, 18px) 16px;
+  background-color: var(--tk-titanium-press);
+  font-size: clamp(1.0625rem, 1.3vw, 1.375rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+  transition: width 420ms var(--ease-out);
+}
+
+.tk-path__bars [data-hedged] {
+  background-color: var(--tk-carbon);
+  color: var(--tk-porcelain);
+}
+
+.tk-path__net {
+  white-space: nowrap;
+  display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  background-color: transparent;
-  color: var(--tk-ink-soft);
-  font-size: 14px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 160ms var(--ease-out);
-}
-
-.tk-tab:hover {
-  color: var(--tk-carbon);
-}
-
-.tk-tab[aria-selected='true'] {
-  background-color: var(--tk-white);
-  box-shadow: var(--shadow-pill);
-  color: var(--tk-cobalt);
-  font-weight: 500;
-}
-
-/* ---------- Data ---------- */
-
-.tk-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 1px;
   margin: 0;
-  border-bottom: var(--line);
-  background-color: var(--tk-titanium);
-}
-
-.tk-facts > div {
-  padding: 18px 22px;
-  background-color: var(--tk-white);
-}
-
-.tk-facts dt {
-  color: var(--tk-ink-soft);
-  font-size: 13px;
-}
-
-.tk-facts dd {
-  margin: 4px 0 0;
-  font-family: var(--font-mono);
-  font-size: 15.5px;
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
 }
+
+.tk-paths .tk-paths__sum {
+  max-width: 26em;
+  margin: 0 0 clamp(8px, 3svh, 32px);
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 2.9vw, 3rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* ---------- The coupons as plates: one dollar, cut at 45 degrees ---------- */
+
+/* The cut is as wide as the plates are high, which is what makes it 45 degrees. */
+.tk-plates {
+  --cut: clamp(190px, 16.5vw, 264px);
+  --chip: 18px;
+  container-type: inline-size;
+  display: flex;
+  height: var(--cut);
+}
+
+.tk-plate {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: clamp(16px, 1.7vw, 28px) clamp(20px, 2.4vw, 40px);
+  border: 0;
+  background-color: var(--tk-titanium);
+  color: var(--tk-carbon);
+  text-align: left;
+  transition: background-color 240ms var(--ease-out);
+}
+
+.tk-plate[data-side='UP'] {
+  padding-right: calc(var(--cut) * 0.6);
+  clip-path: polygon(
+    var(--chip) 0, 100% 0, calc(100% - var(--cut)) 100%, var(--chip) 100%, 0 calc(100% - var(--chip)), 0 var(--chip)
+  );
+}
+
+.tk-plate[data-side='DOWN'] {
+  align-items: flex-end;
+  margin-left: calc(12px - var(--cut));
+  padding-left: calc(var(--cut) * 0.6);
+  clip-path: polygon(
+    var(--cut) 0, calc(100% - var(--chip)) 0, 100% var(--chip), 100% calc(100% - var(--chip)), calc(100% - var(--chip)) 100%, 0 100%
+  );
+  text-align: right;
+}
+
+/* Each cut face wears its side's colour, as on the 3D dollar. */
+.tk-plate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--tk-up);
+  clip-path: polygon(calc(100% - 11px) 0, 100% 0, calc(100% - var(--cut)) 100%, calc(100% - var(--cut) - 11px) 100%);
+  pointer-events: none;
+}
+
+.tk-plate[data-side='DOWN']::after {
+  background-color: var(--tk-down);
+  clip-path: polygon(var(--cut) 0, calc(var(--cut) + 11px) 0, 11px 100%, 0 100%);
+}
+
+button.tk-plate {
+  cursor: pointer;
+}
+
+button.tk-plate:hover {
+  background-color: var(--tk-titanium-press);
+}
+
+button.tk-plate[aria-pressed='true'] {
+  background-color: var(--tk-cobalt);
+  color: var(--tk-white);
+}
+
+button.tk-plate:focus-visible {
+  outline-offset: -8px;
+}
+
+button.tk-plate[aria-pressed='true']:focus-visible {
+  outline-color: var(--tk-white);
+}
+
+.tk-plate__name {
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 1.8vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.tk-plate__n {
+  font-family: var(--font-logo);
+  --size: clamp(2.25rem, 7cqw, 6.75rem);
+  font-size: calc(var(--size) * min(1, 7 / var(--len, 7))); /* a longer price gets smaller, not wider */
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.tk-plate__who {
+  display: flex;
+  align-items: end;
+  min-height: 2lh; /* one line or two, the figures above stay level */
+  max-width: 44ch;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+/* The last line has the least room: the cut has come in all the way by then. */
+.tk-plate[data-side='UP'] .tk-plate__who {
+  max-width: min(44ch, 100% - var(--cut) * 0.4 - 20px);
+}
+
+/* ---------- How it works: the story beside the slab ---------- */
+
+.tk-how {
+  position: relative;
+  background-color: var(--tk-carbon);
+  color: var(--tk-porcelain);
+}
+
+.tk-how__track {
+  position: absolute;
+  inset: 0;
+}
+
+.tk-how__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+
+.tk-proof__stage canvas[hidden] {
+  display: none;
+}
+
+.tk-how__stage canvas,
+.tk-proof__stage canvas:not([hidden]) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 600ms linear;
+}
+
+.tk-how__stage canvas[data-ready],
+.tk-proof__stage canvas[data-ready] {
+  opacity: 1;
+}
+
+.tk-how__stage canvas[data-grab=''] {
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.tk-how__stage .tk-plates {
+  position: absolute;
+  top: calc(50% - var(--cut) / 2);
+  right: var(--edge);
+  width: 50%;
+}
+
+.tk-how__stage .tk-plate__n {
+  --size: clamp(1.5rem, 3.4vw, 3.5rem);
+}
+
+.tk-how__steps {
+  position: relative;
+  width: min(35vw, 540px);
+  margin-left: var(--edge);
+}
+
+.tk-how__steps > div {
+  display: grid;
+  gap: 16px;
+  align-content: center;
+  justify-items: start;
+  min-height: 100svh;
+}
+
+.tk-how .tk-h2 {
+  width: max-content;
+  max-width: min(44vw, 10em);
+  font-size: clamp(2.5rem, 4.1vw, 4.75rem);
+}
+
+.tk-how h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(3.25rem, 6.6vw, 7.5rem);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+}
+
+.tk-how p {
+  max-width: 46ch;
+  margin: 0;
+  font-size: 1.125rem;
+  text-wrap: balance;
+}
+
+.tk-how .tk-how__sum {
+  font-family: var(--font-heading);
+  font-size: clamp(1.375rem, 1.9vw, 2rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.tk-how code {
+  color: var(--tk-night-soft);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.tk-how__live {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+  margin: 8px 0;
+}
+
+.tk-how__live dt {
+  color: var(--tk-night-soft);
+  font-size: 15px;
+}
+
+.tk-how__live [data-side] dt::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background-color: var(--tk-up);
+}
+
+.tk-how__live [data-side='DOWN'] dt::before {
+  background-color: var(--tk-down);
+}
+
+.tk-how__live dd {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.625rem, 2.3vw, 2.5rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.tk-how__cut {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.tk-how__cut label {
+  font-size: 1.125rem;
+}
+
+.tk-how__cut input {
+  height: 44px;
+  margin: 0;
+}
+
+/* ---------- Transparency: the fingerprint as a chip ---------- */
+
+.tk-proof {
+  background-color: var(--tk-carbon);
+  color: var(--tk-porcelain);
+}
+
+.tk-proof__stage {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+}
+
+.tk-proof__stage canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.tk-proof__copy {
+  position: relative;
+  display: grid;
+  gap: 24px;
+  width: min(40vw, 620px);
+  margin-left: var(--edge);
+  padding-block: calc(var(--nav-h) + 24px) 24px;
+}
+
+.tk-proof__act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.tk-proof__verdict {
+  min-height: 3lh;
+  max-width: 48ch;
+  margin: 0;
+  font-size: 1.0625rem;
+  text-wrap: balance;
+}
+
+.tk-proof__verdict .tk-dot {
+  margin-right: 6px;
+}
+
+/* The same 256 bits, written out: 64 characters across the page. */
+.tk-hash {
+  display: grid;
+  grid-template-columns: repeat(64, auto);
+  justify-content: space-between;
+  margin: 0;
+  color: var(--tk-night-soft);
+  font-family: var(--font-mono);
+  font-size: clamp(0.8rem, 1.72vw, 1.75rem);
+}
+
+.tk-hash span {
+  transition: color 260ms linear calc(var(--i) * 16ms);
+}
+
+.tk-hash [data-ok='true'] {
+  color: var(--tk-up);
+}
+
+.tk-hash [data-ok='false'] {
+  color: color-mix(in srgb, var(--tk-down) 78%, var(--tk-white));
+}
+
+.tk-proof__facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 32px;
+  margin: clamp(20px, 6svh - 19px, 56px) 0;
+}
+
+.tk-proof__facts dt {
+  color: var(--tk-night-soft);
+}
+
+.tk-proof__facts dd {
+  margin: 4px 0 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.375rem, 2.6vw, 2.75rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.tk-proof__facts .tk-input {
+  margin-top: 4px;
+  letter-spacing: 0;
+}
+
+.tk-proof__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 24px 0 0;
+}
+
+.tk-proof .tk-link {
+  color: var(--tk-night-cobalt);
+}
+
+.tk-proof .tk-link:hover {
+  color: var(--tk-white);
+}
+
+.tk-proof .tk-muted {
+  color: var(--tk-night-soft);
+}
+
+/* Every quote behind the price, cheapest first, down the columns. */
+.tk-clouds {
+  columns: 3 260px;
+  column-gap: clamp(24px, 4vw, 72px);
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.tk-clouds li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: clamp(2px, 2.6svh - 13px, 12px);
+  border-bottom: 1px solid var(--tk-night-line);
+  break-inside: avoid;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Tables, notes and sums ---------- */
 
 .tk-table-wrap {
   overflow-x: auto;
@@ -599,21 +1239,20 @@ input[type='range'] {
 .tk-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .tk-table th {
   padding: 10px 12px;
   border-bottom: var(--line);
-  color: var(--tk-ink-soft);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
 }
 
 .tk-table td {
-  padding: 12px;
+  padding: 13px 12px;
   border-bottom: var(--line);
   vertical-align: middle;
 }
@@ -645,21 +1284,24 @@ input[type='range'] {
 
 .tk-tag {
   display: inline-block;
-  padding: 2px 9px;
-  border: var(--line);
-  border-radius: var(--radius-pill);
-  color: var(--tk-ink-soft);
-  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  background-color: var(--tk-wash);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 
-/* A line of status inside a panel. Only a confirmation or a warning gets a tinted box. */
+/* A line of status inside a panel, led by the small dot the brand guide asks for. */
 .tk-note {
+  text-wrap: pretty;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 /* The text takes the rest of the row, so a status dot never ends up alone on a line above it. */
@@ -667,13 +1309,14 @@ input[type='range'] {
   flex: 1 1 12rem;
   min-width: 0;
 }
-/* Status is the small dot the brand guide asks for, on a plain bordered row: no tinted fills. */
+
 .tk-note--ok,
 .tk-note--warn {
   padding: 12px 16px;
   border: var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   background-color: var(--tk-white);
+  color: var(--tk-carbon);
 }
 
 .tk-note--ok::before,
@@ -693,7 +1336,7 @@ input[type='range'] {
 .tk-note pre {
   flex-basis: 100%;
   margin: 0;
-  font-size: 11.5px;
+  font-size: 13px;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -701,8 +1344,7 @@ input[type='range'] {
 .tk-notes {
   display: grid;
   gap: 8px;
-  padding: 14px 22px;
-  border-bottom: var(--line);
+  margin-bottom: 24px;
 }
 
 .tk-toast {
@@ -712,12 +1354,13 @@ input[type='range'] {
   z-index: 90;
   width: max-content;
   max-width: calc(100% - 32px);
-  padding: 13px 22px;
-  border-radius: var(--radius-md);
+  padding: 14px 22px;
+  border: 1px solid var(--tk-night-line);
+  border-radius: var(--radius);
   background-color: var(--tk-carbon);
   box-shadow: var(--shadow-float);
   color: var(--tk-porcelain);
-  font-size: 14px;
+  font-size: 15px;
   translate: -50% 0;
 }
 
@@ -726,7 +1369,7 @@ input[type='range'] {
   gap: 8px;
   padding-block: 14px;
   border-block: var(--line);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .tk-sum > div {
@@ -735,475 +1378,364 @@ input[type='range'] {
   gap: 12px;
 }
 
-.tk-sum span {
-  color: var(--tk-ink-soft);
-}
-
 .tk-sum strong {
   text-align: right;
   white-space: nowrap;
 }
 
-.tk-code {
-  margin: 0;
-  padding: 14px 18px;
-  overflow-x: auto;
-  border-radius: var(--radius-sm);
-  background-color: var(--tk-wash);
-  font-family: var(--font-mono);
-  font-size: 13.5px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
+/* ---------- Market ---------- */
 
-.tk-figure {
-  font-family: var(--font-mono);
-  font-size: 1.5rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-
-/* ---------- Stage: the water the first two scenes sit on ---------- */
-
-.tk-stage {
-  position: relative;
-  /* The graphics card: how long it is, and how far down the screen its centre sits. */
-  --orb: clamp(280px, min(34vw, 52svh), 480px);
-  --orb-y: 64svh;
-}
-
-/* Deep Carbon even before the first frame is drawn, and where there is no WebGL to draw one. */
-.tk-water {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 0;
-  height: 100svh;
-  min-height: 520px;
-  background-color: var(--tk-carbon);
-  pointer-events: none;
-}
-
-.tk-water canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* The shader draws the card; this box only tells it where and how long. Where the browser has
-   no WebGL it shows a flat card: a white face, two fan wells and the Cobalt strip. */
-.tk-orb {
-  position: absolute;
-  left: 50%;
-  top: var(--orb-y);
-  width: var(--orb);
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  visibility: hidden;
-}
-
-.tk-orb::before,
-.tk-orb::after {
-  content: '';
-  position: absolute;
-}
-
-.tk-orb::before {
-  inset: 28% 0;
-  border-radius: calc(var(--orb) * 0.03);
-  background-color: var(--tk-white);
-  background-image:
-    radial-gradient(circle closest-side at 27% 50%, var(--tk-carbon) 78%, transparent 80%),
-    radial-gradient(circle closest-side at 74% 50%, var(--tk-carbon) 78%, transparent 80%);
-}
-
-.tk-orb::after {
-  inset: 24.5% 14% auto 24%;
-  height: 3.5%;
-  background-color: var(--tk-cobalt);
-}
-
-.tk-water[data-flat] canvas {
-  display: none;
-}
-
-.tk-water[data-flat] .tk-orb {
-  visibility: visible;
-}
-
-/* ---------- Hero ---------- */
-
-.tk-hero {
-  position: relative;
-  z-index: 1;
-  color: var(--tk-porcelain);
-}
-
-.tk-hero :focus-visible {
-  outline-color: var(--tk-porcelain);
-}
-
-.tk-hero__pin {
-  position: relative;
-  height: 100svh;
-  min-height: 520px;
-}
-
-.tk-hero__copy {
-  padding: 20svh var(--gutter) 0;
-  text-align: center;
-}
-
-/* The lock: the button sits on the middle of the card, between its two fans. */
-.tk-hero__cta {
-  position: absolute;
-  left: 50%;
-  top: var(--orb-y);
+/* The desk: the series and its two prices, and the ticket that buys them. */
+.tk-desk,
+.tk-market {
   display: grid;
-  place-items: center;
-  min-height: 48px;
-  padding: 0 26px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background-color: var(--tk-cobalt);
-  box-shadow: var(--shadow-action);
-  color: var(--tk-white);
-  font-size: clamp(0.9375rem, 1.25vw, 1.0625rem);
-  text-decoration: none;
-  white-space: nowrap;
-  translate: -50% -50%;
-  transition: background-color 200ms var(--ease-out);
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 32%);
+  gap: clamp(24px, 4.4svh, 44px) clamp(32px, 4.4vw, 80px);
 }
 
-.tk-hero__cta:hover {
-  background-color: var(--tk-cobalt-press);
+/* A ticket with more to say grows downwards and leaves the left side where it is. */
+.tk-desk {
+  grid-template-rows: auto auto 1fr;
 }
 
-.tk-hero__more,
-.tk-hero__net {
-  position: absolute;
-  bottom: max(22px, 4.5svh);
-  margin: 0;
+.tk-desk > .tk-h2 {
+  max-width: 12em;
 }
 
-.tk-hero__more {
-  left: 50%;
-  padding: 6px 10px;
-  font-size: 15px;
-  text-decoration: none;
-  translate: -50% 0;
+/* Beside the ticket in a narrow window the plates have little room. */
+@media (min-width: 1021px) and (max-width: 1180px) {
+  .tk-desk .tk-plates {
+    --cut: 170px;
+  }
+
+  .tk-desk .tk-plate__who {
+    min-height: 3lh;
+    font-size: 14px;
+  }
 }
 
-.tk-hero__more:hover {
-  text-decoration: underline;
+.tk-desk > .tk-empty {
+  grid-column: 1 / -1;
 }
 
-.tk-hero__net {
-  left: var(--gutter);
+.tk-series {
+  display: grid;
+  justify-items: start;
+}
+
+.tk-series button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding-block: 6px;
-  color: var(--tk-night-soft);
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-/* ---------- Calculator: one question, one glass panel with the answer ---------- */
-
-.tk-ask {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  align-items: center;
-  min-height: 100svh;
-  padding: calc(var(--nav-h) + 32px) var(--gutter) clamp(72px, 12vh, 132px);
-}
-
-.tk-ask__inner {
-  width: min(100%, 1040px);
-  margin-inline: auto;
-}
-
-.tk-ask__q {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: clamp(1.5rem, 2.5vw, 2.125rem);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-/* The answer sits on a hairline, like a prompt waiting to be typed into. */
-.tk-ask__line {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-  margin-top: 10px;
-  padding-bottom: 16px;
-}
-
-.tk-ask__line::after {
-  content: '';
-  position: absolute;
-  inset: auto -5% 0;
-  height: 1px;
-  background-image: linear-gradient(90deg, transparent, var(--tk-titanium) 10% 90%, transparent);
-}
-
-.tk-ask__input {
-  field-sizing: content;
-  width: 5.4ch;
-  min-width: 3ch;
-  max-width: 9ch;
-  padding: 2px 8px;
-  margin-left: -8px;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 0 0 18px;
   border: 0;
-  border-radius: var(--radius-xs);
+  border-left: 3px solid var(--tk-titanium);
   background-color: transparent;
-  font-family: var(--font-mono);
-  font-size: clamp(1.5rem, 2.5vw, 2.125rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-  transition: background-color 160ms var(--ease-out);
-}
-
-.tk-ask__input:hover,
-.tk-ask__input:focus-visible {
-  background-color: var(--glass);
-}
-
-.tk-ask__unit {
-  margin-right: auto;
   color: var(--tk-ink-soft);
   font-size: 1.0625rem;
-}
-
-.tk-ask .tk-window {
-  margin-top: 28px;
-}
-
-/* The answer: what the hedge costs on the left, what it does to the week on the right. */
-.tk-quote {
-  display: grid;
-  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
-}
-
-.tk-quote__buy {
-  display: grid;
-  gap: 14px;
-  align-content: start;
-  padding: 26px;
-  border-right: var(--line);
-}
-
-.tk-quote__buy p {
-  margin: 0;
-  font-size: 14.5px;
-}
-
-.tk-quote__pay {
-  display: grid;
-  gap: 2px;
-  margin-top: 6px;
-  font-size: 13.5px;
-}
-
-.tk-quote__pay .tk-figure {
-  font-size: 2rem;
-}
-
-.tk-quote__out {
-  display: grid;
-  gap: 18px;
-  align-content: start;
-  min-width: 0;
-  padding: 14px 26px 26px;
-}
-
-.tk-quote__out td:first-child span {
-  display: block;
-  font-size: 13px;
-}
-
-.tk-quote__out p {
-  max-width: 62ch;
-  margin: 0;
-  font-size: 14px;
-}
-
-.tk-quote__out p strong {
-  color: var(--tk-carbon);
-}
-
-/* ---------- How it works ---------- */
-
-.tk-steps {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-  padding: 8px;
-  border-bottom: var(--line);
-  background-color: var(--tk-wash);
-}
-
-.tk-step {
-  display: grid;
-  gap: 2px;
-  padding: 12px 18px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background-color: transparent;
-  color: var(--tk-ink-soft);
   text-align: left;
   cursor: pointer;
-  transition:
-    background-color 200ms var(--ease-out),
-    color 200ms var(--ease-out);
+  transition: border-color 160ms var(--ease-out);
 }
 
-.tk-step:hover {
+.tk-series button:hover {
   color: var(--tk-carbon);
 }
 
-.tk-step[aria-selected='true'] {
-  background-color: var(--tk-white);
-  box-shadow: var(--shadow-pill);
-  color: var(--tk-carbon);
-}
-
-.tk-step__n {
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-
-.tk-step[aria-selected='true'] .tk-step__n {
+.tk-series button[aria-pressed='true'] {
+  border-color: var(--tk-cobalt);
   color: var(--tk-cobalt);
-}
-
-.tk-step__t {
-  font-family: var(--font-heading);
-  font-size: 1.125rem;
   font-weight: 600;
 }
 
-.tk-how {
+/* Beside the week: until when it runs, who sells, and what has been settled. */
+.tk-market__side {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-}
-
-.tk-how > * {
-  padding: clamp(22px, 3vw, 40px);
-}
-
-.tk-how__sim {
-  display: grid;
-  gap: 16px;
-  align-content: start;
-  border-left: var(--line);
-}
-
-.tk-how__text p {
-  max-width: 46ch;
-  margin: 12px 0 20px;
-}
-
-.tk-split {
-  display: flex;
-  gap: 3px;
-  height: 16px;
-}
-
-.tk-split > * {
-  min-width: 16px;
-  border-radius: var(--radius-pill);
-}
-
-.tk-split__up {
-  background-color: var(--tk-up);
-  transition: flex-basis 220ms var(--ease-out);
-}
-
-.tk-split__down {
-  flex: 1;
-  background-color: var(--tk-down);
-}
-
-.tk-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-.tk-pair > div {
-  display: grid;
-  gap: 2px;
-}
-
-.tk-pair > div:last-child {
-  justify-items: end;
-  text-align: right;
-}
-
-.tk-rule {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 14px;
-  border-top: var(--line);
-  color: var(--tk-ink-soft);
-  font-size: 13.5px;
-}
-
-/* ---------- Market ---------- */
-
-.tk-market {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 392px;
-}
-
-.tk-board {
-  display: grid;
-  gap: 30px;
+  gap: clamp(24px, 4.4svh, 44px);
   align-content: start;
   min-width: 0;
-  padding: 26px;
-  border-right: var(--line);
 }
 
-.tk-board > div {
-  min-width: 0;
-}
-
-.tk-board__head {
+.tk-market__state {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 16px;
-  margin-bottom: 6px;
+  align-items: center;
+  gap: 8px 28px;
 }
 
+.tk-market__state p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.tk-market__state .tk-dot {
+  margin-right: 6px;
+}
+
+/* The days of the series, each a dollar standing up. */
+.tk-week {
+  --plot: clamp(200px, 100svh - 440px, 560px);
+}
+
+.tk-week__say {
+  max-width: 32ch;
+  margin: 0 0 28px;
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 2.5vw, 2.625rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.tk-week__plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+}
+
+.tk-week__axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: var(--plot);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.tk-week ol {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: clamp(3px, 0.5vw, 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tk-week li:not(.tk-week__mean) {
+  display: grid;
+  gap: 10px;
+}
+
+.tk-week__bar {
+  position: relative;
+  display: flex;
+  align-items: end;
+  height: var(--plot);
+  padding: 14px clamp(6px, 1vw, 16px);
+  border-radius: 2px;
+  background-color: var(--tk-wash);
+  color: var(--tk-ink-soft);
+}
+
+.tk-week__bar b {
+  position: relative;
+  font-family: var(--font-heading);
+  font-size: clamp(0.9375rem, 1.5vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.tk-week [data-state='priced'] .tk-week__bar {
+  background-color: var(--tk-titanium);
+  color: var(--tk-white);
+}
+
+.tk-week [data-state='priced'] .tk-week__bar::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--h);
+  border-radius: 0 0 2px 2px;
+  background-color: var(--tk-carbon);
+  box-shadow: 0 -6px 0 var(--tk-porcelain); /* the gap sits above the cut, so the dark ends on the price */
+}
+
+/* Too little dark to hold the figure: it stands on the cut instead. */
+.tk-week [data-low] .tk-week__bar b {
+  position: absolute;
+  bottom: calc(var(--h) + 14px);
+  color: var(--tk-carbon);
+}
+
+/* A day the oracle has nothing for keeps its place, unlit. */
+.tk-week [data-state='missed'] .tk-week__bar {
+  background: repeating-linear-gradient(-45deg, var(--tk-titanium) 0 2px, var(--tk-wash) 2px 9px);
+}
+
+.tk-week :is([data-state='missed'], [data-state='today']) b {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.tk-week [data-state='today'] .tk-week__bar {
+  box-shadow: inset 0 0 0 2px var(--tk-cobalt);
+  color: var(--tk-cobalt);
+}
+
+.tk-week time {
+  font-size: 15px;
+}
+
+.tk-week__mean {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--plot);
+  pointer-events: none;
+}
+
+.tk-week__mean::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(var(--h) - 1.5px);
+  height: 3px;
+  background-color: var(--tk-cobalt);
+  transform-origin: left;
+}
+
+.tk-week__key {
+  max-width: 68ch;
+  margin: 16px 0 0;
+  color: var(--tk-ink-soft);
+  font-size: 15px;
+}
+
+.tk-offers ul {
+  display: grid;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tk-offers li {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr auto;
+  gap: 4px 16px;
+  align-items: baseline;
+  padding-block: 12px;
+  border-bottom: var(--line);
+}
+
+.tk-offers strong {
+  font-family: var(--font-heading);
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.tk-offers__who {
+  color: var(--tk-ink-soft);
+}
+
+.tk-offers li > :nth-child(3),
+.tk-offers__who {
+  grid-column: 1 / 3;
+}
+
+.tk-offers .tk-btn {
+  grid-area: 1 / 3 / 4 / 4;
+}
+
+/* The ticket: a coupon of its own, with the corner cut the way the plates are. */
 .tk-order {
   display: grid;
-  gap: 16px;
+  grid-area: 1 / 2 / 4 / 3;
+  gap: 22px;
   align-content: start;
-  padding: 26px;
+  padding: clamp(22px, 2.2vw, 36px);
+  padding-bottom: 64px;
+  background-color: var(--tk-carbon);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 52px), calc(100% - 52px) 100%, 0 100%);
+  color: var(--tk-porcelain);
 }
 
-.tk-settled {
-  margin-top: 32px;
-  padding-inline: 12px;
+.tk-order p {
+  margin: 0;
+}
+
+.tk-order :focus-visible {
+  outline-color: var(--tk-porcelain);
+}
+
+.tk-order .tk-seg {
+  background-color: var(--tk-night-raise);
+}
+
+.tk-order .tk-seg__btn {
+  color: var(--tk-porcelain);
+}
+
+.tk-order .tk-seg__btn:hover {
+  background-color: var(--tk-night-line);
+}
+
+.tk-order .tk-seg__btn[aria-pressed='true'] {
+  background-color: var(--tk-porcelain);
+  color: var(--tk-carbon);
+}
+
+.tk-order__hours {
+  display: grid;
+  gap: 10px;
+}
+
+.tk-order__hours label {
+  font-size: 1.0625rem;
+}
+
+.tk-order__hours input {
+  width: 100%;
+  --size: clamp(4rem, 7.2vw, 7.5rem);
+  height: var(--size);
+  padding: 0;
+  border: 0;
+  border-bottom: 5px solid var(--tk-cobalt);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--tk-white);
+  font-family: var(--font-logo);
+  font-size: calc(var(--size) * min(1, 4.8 / max(1, var(--len, 1)))); /* six digits still fit */
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  appearance: textfield;
+}
+
+.tk-order__hours input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.tk-order .tk-sum {
+  padding-block: 0;
+  border: 0;
+  font-size: 1rem;
+}
+
+.tk-order .tk-sum strong {
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.tk-order .tk-btn--block {
+  min-height: 60px;
+  font-size: 17px;
+}
+
+.tk-settled p {
+  margin: 0;
+  text-wrap: balance;
 }
 
 .tk-settled ul {
   display: grid;
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
-  border-top: var(--line);
   list-style: none;
 }
 
@@ -1215,20 +1747,79 @@ input[type='range'] {
   gap: 6px 24px;
   padding-block: 14px;
   border-bottom: var(--line);
-  font-size: 14.5px;
 }
 
 /* ---------- Portfolio ---------- */
 
+.tk-holds__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 32%); /* the Market columns */
+  gap: 24px clamp(32px, 4.4vw, 80px);
+  align-items: end;
+  margin-bottom: clamp(28px, 3.2vw, 52px);
+}
+
+.tk-holds__top p {
+  max-width: 40ch;
+  margin: 0 0 18px;
+  font-size: 1.125rem;
+  text-wrap: balance;
+}
+
+.tk-holds__top dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 48px;
+  margin: 0;
+}
+
+.tk-holds__top dd {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.375rem, 2.2vw, 2.25rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.tk-holds .tk-plate {
+  background-color: var(--tk-carbon);
+  color: var(--tk-porcelain);
+}
+
+.tk-holds .tk-plate[data-side='DOWN'] {
+  background-color: var(--tk-cobalt);
+  color: var(--tk-white);
+}
+
+/* Nothing held yet: the two places are there, unlit. */
+.tk-holds .tk-plates--empty .tk-plate {
+  background-color: var(--tk-wash);
+  color: var(--tk-ink-soft);
+}
+
+.tk-holds .tk-plates--empty .tk-plate::after {
+  opacity: 0.45;
+}
+
 .tk-position {
   display: grid;
   gap: 20px;
-  padding: 26px;
-  border-bottom: var(--line);
 }
 
-.tk-position:last-child {
-  border-bottom: 0;
+.tk-position + .tk-position {
+  margin-top: 56px;
+}
+
+/* Two series, two tables, the same columns. */
+@media (min-width: 561px) {
+  .tk-position .tk-table {
+    table-layout: fixed;
+  }
+}
+
+.tk-position .tk-table :is(th, td):last-child {
+  text-align: right;
 }
 
 .tk-position__head {
@@ -1237,24 +1828,6 @@ input[type='range'] {
   align-items: baseline;
   justify-content: space-between;
   gap: 6px 20px;
-}
-
-.tk-holdings {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 1px;
-  border: var(--line);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background-color: var(--tk-titanium);
-}
-
-.tk-holdings > div {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  padding: 16px 18px;
-  background-color: var(--tk-white);
 }
 
 .tk-actions {
@@ -1273,183 +1846,147 @@ input[type='range'] {
 
 .tk-empty {
   display: grid;
-  justify-items: center;
-  gap: 14px;
-  padding: clamp(48px, 8vw, 96px) 24px;
-  text-align: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 32px;
+  align-items: center;
+  padding: clamp(28px, 3.4vw, 52px);
 }
 
 .tk-empty p {
-  max-width: 52ch;
+  grid-column: 1;
+  max-width: 62ch;
   margin: 0;
-  color: var(--tk-ink-soft);
 }
 
-/* ---------- Price transparency: the one dark panel on the page ---------- */
-
-.tk-term {
-  background-color: var(--tk-carbon);
-  color: var(--tk-porcelain);
-  font-family: var(--font-mono);
-  font-size: 13.5px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.75;
+.tk-empty .tk-h3 {
+  text-wrap: balance;
+  font-size: clamp(1.375rem, 2vw, 1.875rem);
 }
 
-.tk-term__bar {
+.tk-empty .tk-btn {
+  grid-area: 1 / 2 / 3 / 3;
+}
+
+/* ---------- Run it, and what is real ---------- */
+
+/* A Cobalt close, let into the Carbon above it with one corner cut. */
+.tk-run {
+  --corner: clamp(56px, 8vw, 128px);
+  margin-top: calc(-1 * var(--corner));
+  background-color: var(--tk-cobalt);
+  clip-path: polygon(var(--corner) 0, 100% 0, 100% calc(100% + 1px), 0 calc(100% + 1px), 0 var(--corner)); /* + 1px: the page ends on a hard edge */
+  color: var(--tk-white);
+}
+
+.tk-proof {
+  padding-bottom: clamp(56px, 8vw, 128px);
+}
+
+.tk-cmds {
+  display: grid;
+  margin: clamp(20px, 4.4svh, 56px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tk-cmds li {
+  padding-block: clamp(14px, 5svh - 18px, 34px);
+  border-top: 1px solid color-mix(in srgb, var(--tk-white) 32%, var(--tk-cobalt));
+}
+
+.tk-cmds button {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  padding: 12px 22px;
-  border-bottom: 1px solid var(--tk-night-line);
-  color: var(--tk-night-soft);
-  font-size: 12.5px;
-}
-
-.tk-term__body {
-  display: grid;
-  gap: 2px;
-  padding: 26px 22px;
-}
-
-.tk-term__row {
-  display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  gap: 16px;
-}
-
-.tk-term__row > :first-child {
-  color: var(--tk-night-soft);
-}
-
-.tk-term__row > :last-child {
-  overflow-wrap: anywhere;
-}
-
-.tk-term__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 20px;
-  padding: 16px 22px;
-  border-top: 1px solid var(--tk-night-line);
-  font-family: var(--font-body);
-}
-
-/* On the dark panel the main button turns white, as the pills do everywhere else. */
-.tk-term .tk-link {
-  color: var(--tk-night-cobalt);
-}
-
-.tk-term :focus-visible {
-  outline-color: var(--tk-porcelain);
-}
-
-.tk-term ::selection {
-  background-color: var(--tk-porcelain);
-  color: var(--tk-carbon);
-}
-
-.tk-term .tk-tab {
-  color: var(--tk-night-soft);
-}
-
-.tk-term .tk-tab:hover {
-  color: var(--tk-porcelain);
-}
-
-.tk-term .tk-tab[aria-selected='true'] {
-  background-color: var(--tk-night-line);
-  box-shadow: none;
-  color: var(--tk-porcelain);
-}
-
-.tk-providers {
-  padding: 0 26px;
-}
-
-.tk-providers summary {
-  padding-block: 20px;
-  font-weight: 500;
+  gap: 24px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
-.tk-providers summary:hover {
+.tk-cmds code {
+  font-family: var(--font-mono);
+  font-size: clamp(1.25rem, 4.3vw, 4.5rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+  transition: translate 320ms var(--ease-out);
+}
+
+.tk-cmds button:hover code {
+  translate: 16px 0;
+}
+
+.tk-cmds__copy {
+  flex: none;
+  min-width: 96px;
+  padding: 12px 20px;
+  border-radius: var(--radius);
+  background-color: var(--tk-white);
   color: var(--tk-cobalt);
+  font-weight: 600;
+  text-align: center;
 }
 
-.tk-providers p {
-  max-width: 68ch;
-  margin: 0 0 10px;
-  font-size: 14px;
+.tk-cmds p {
+  max-width: 84ch;
+  margin: 8px 0 0;
+  text-wrap: balance;
 }
 
-.tk-providers[open] {
-  padding-bottom: 18px;
+.tk-run .tk-link {
+  color: inherit;
 }
 
-/* ---------- Closing ---------- */
+.tk-run .tk-ledger > div {
+  border-color: color-mix(in srgb, var(--tk-white) 32%, var(--tk-cobalt));
+}
 
-.tk-close {
+.tk-honest {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(32px, 6vw, 88px);
-  align-items: start;
-}
-
-.tk-close .tk-scene__head {
-  margin: 0 0 28px;
-  text-align: left;
-}
-
-.tk-close .tk-lead {
-  margin-inline: 0;
+  gap: 48px clamp(32px, 5vw, 88px);
 }
 
 .tk-ledger {
   display: grid;
-  margin: 0;
-  border-top: var(--line);
-  font-size: 14.5px;
+  margin: 16px 0 0;
+}
+
+.tk-honest .tk-h3 {
+  font-size: clamp(1.375rem, 2.5vw, 2.625rem);
+  letter-spacing: -0.03em;
 }
 
 .tk-ledger > div {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 4px 20px;
-  padding-block: 12px;
-  border-bottom: var(--line);
+  gap: 2px 20px;
+  padding-block: clamp(12px, 2.4svh, 24px);
+  border-top: var(--line);
 }
 
 .tk-ledger dt {
-  color: var(--tk-ink-soft);
+  font-weight: 600;
+}
+
+.tk-ledger dt,
+.tk-ledger dd {
+  font-size: clamp(1rem, 1.1vw, 1.1875rem);
 }
 
 .tk-ledger dd {
   margin: 0;
-  text-align: right;
   overflow-wrap: anywhere;
 }
 
-.tk-stack {
-  display: grid;
-  gap: 24px;
-}
-
-.tk-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 28px;
-  margin-top: clamp(64px, 10vh, 112px);
-  padding-top: 24px;
-  border-top: var(--line);
-  color: var(--tk-ink-soft);
-  font-size: 13.5px;
+.tk-ledger .tk-num {
+  font-size: 14px;
 }
 
 /* ---------- Wallet dialog ---------- */
@@ -1461,9 +1998,7 @@ input[type='range'] {
   display: grid;
   place-items: center;
   padding: 20px;
-  background-color: color-mix(in srgb, var(--tk-shade) 34%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background-color: color-mix(in srgb, var(--tk-carbon) 72%, transparent);
 }
 
 .tk-modal {
@@ -1475,8 +2010,7 @@ input[type='range'] {
   max-height: 100%;
   overflow-y: auto;
   padding: 28px;
-  border: var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   background-color: var(--tk-white);
   box-shadow: var(--shadow-float);
 }
@@ -1490,8 +2024,7 @@ input[type='range'] {
 
 .tk-modal p {
   margin: 0;
-  color: var(--tk-ink-soft);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .tk-modal > .tk-btn {
@@ -1505,128 +2038,355 @@ input[type='range'] {
 
 /* ---------- Motion ---------- */
 
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    /* The stage pins: the scene stays put while the hero lets go of the screen and the
-       calculator rises over the card's back. Without this the scene simply scrolls with the hero. */
-    .tk-water {
-      position: sticky;
-      inset: 0 auto auto;
-      margin-bottom: calc(-1 * max(100svh, 520px));
-    }
-
-    /* Without WebGL nothing turns the frame back into the page, so the dark surface fades instead. */
-    .tk-water[data-flat] {
-      animation: tk-fade-out linear both;
-      animation-timeline: scroll(root);
-      animation-range: 2vh 56vh;
-    }
-
-    /* Long enough for the card to turn over and fill the frame, short enough that the calculator arrives as it does. */
-    .tk-hero {
-      height: 145svh;
-    }
-
-    .tk-hero__pin {
-      position: sticky;
-      top: 0;
-    }
-
-    .tk-hero__pin > * {
-      animation: tk-hero-out linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 42vh;
-    }
-
-    /* The card turns over and its back fills the frame: the shader does that from the scroll position.
-       The flat card that stands in for it without WebGL just fades. */
-    .tk-orb {
-      animation: tk-fade-out linear both;
-      animation-timeline: scroll(root);
-      animation-range: 2vh 46vh;
-    }
-
-    .tk-rings i {
-      animation: tk-drift linear both;
-      animation-timeline: view();
-      animation-range: cover;
-    }
+@media (prefers-reduced-motion: no-preference) {
+  .tk-h1 > span {
+    animation: tk-line-in 900ms var(--ease-out) both;
   }
 
-  /* Desktop only: on a phone the panels are taller than the screen and a cut would cover content being read. */
-  @media (prefers-reduced-motion: no-preference) and (min-width: 761px) {
-    .tk-window[data-cut] {
-      animation: linear both;
+  .tk-h1 > span + span {
+    animation-delay: 90ms;
+  }
+
+  .tk-hero__sub,
+  .tk-hero__act,
+  .tk-price {
+    animation: tk-rise 800ms var(--ease-out) 260ms both;
+  }
+
+  .tk-hero__act {
+    animation-delay: 340ms;
+  }
+
+  .tk-price {
+    animation-delay: 420ms;
+  }
+
+  /* Below the stage each part arrives with the scroll. Without scroll timelines it is simply there. */
+  @supports (animation-timeline: view()) {
+    .tk-ask__form > *,
+    .tk-proof__facts > div,
+    .tk-honest > div {
+      animation: tk-rise linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 60%;
+      animation-range: entry 0% entry 90%;
     }
 
-    .tk-window[data-cut='open'] {
-      animation-name: tk-cut-open;
+    /* The panels open upwards from their lower edge. */
+    .tk-pay {
+      animation: tk-open linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
     }
 
-    .tk-window[data-cut='right'] {
-      animation-name: tk-cut-right;
+    .tk-path__bars p {
+      animation: tk-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 190%;
     }
 
-    .tk-window[data-cut='down'] {
-      animation-name: tk-cut-down;
+    /* The dollar's two halves come together. */
+    .tk-plate[data-side='UP'] {
+      animation: tk-from-left linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+
+    .tk-plate[data-side='DOWN'] {
+      animation: tk-from-right linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+
+    .tk-week__mean::before {
+      animation: tk-draw-x linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 700%;
+    }
+
+    /* A step of the story is bright while the slab acts it out. */
+    .tk-how__steps > div > * {
+      animation: tk-spotlight linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+
+    .tk-cmds li {
+      animation: tk-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
     }
   }
 }
 
-@keyframes tk-hero-out {
+/* The stage: the card dives into its fins, the fins become the quotes and fall to their prices.
+   The query is repeated in HeroSection.tsx, which drives the card from the same scroll. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 761px) and (min-height: 620px) {
+    .tk-stage {
+      height: 360svh;
+      view-timeline: --stage block;
+      view-timeline-inset: 0px; /* or the page's scroll padding would start it early */
+    }
+
+    .tk-stage__end {
+      top: auto;
+      height: 100svh;
+    }
+
+    .tk-stage__pin {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: clip;
+    }
+
+    .tk-hero {
+      min-height: 0;
+      animation: tk-leave linear both;
+      animation-timeline: --stage;
+      animation-range: contain 0% contain 14%;
+    }
+
+    .tk-card {
+      min-height: 0;
+      animation: tk-fade-out linear both;
+      animation-timeline: --stage;
+      animation-range: contain 46% contain 53%;
+    }
+
+    .tk-quotes {
+      position: absolute;
+      inset: 0;
+      padding: 0;
+      pointer-events: none;
+    }
+
+    .tk-quotes__copy {
+      position: absolute;
+      top: calc(var(--nav-h) + 4svh);
+      left: var(--edge);
+      z-index: 1;
+      width: min(72vw, 1080px);
+      animation: tk-rise linear both;
+      animation-timeline: --stage;
+      animation-range: contain 70% contain 80%;
+    }
+
+    /* It stands on the blue line it is about. */
+    .tk-quotes__say {
+      position: absolute;
+      bottom: calc((100svh - var(--nav-h) - 12px) * var(--mid) + 16px);
+      left: var(--edge);
+      max-width: 52vw;
+      margin: 0;
+      font-size: clamp(1.125rem, 1.65vw, 1.75rem);
+      animation: tk-rise linear both;
+      animation-timeline: --stage;
+      animation-range: contain 78% contain 86%;
+    }
+
+    .tk-quotes .tk-h2 {
+      font-size: clamp(3rem, min(7vw, 13svh), 8rem);
+    }
+
+    /* Standing up: a full-width fin stack, cheapest on the left, so the copy sits over the short ones. */
+    .tk-fins {
+      position: absolute;
+      inset: calc(var(--nav-h) + 12px) 0 0;
+      grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+      gap: clamp(3px, 0.45vw, 8px);
+      margin: 0;
+      animation: tk-fade-in linear both;
+      animation-timeline: --stage;
+      animation-range: contain 44% contain 50%;
+    }
+
+    /* The recorded price, level from the left edge to the fins that set it. */
+    .tk-fins::before {
+      content: '';
+      position: absolute;
+      inset: auto 0 calc(100% * var(--mid));
+      height: 3px;
+      background-color: var(--tk-cobalt);
+      transform-origin: left;
+      animation: tk-draw-x linear both;
+      animation-timeline: --stage;
+      animation-range: contain 70% contain 82%;
+    }
+
+    .tk-fins li {
+      height: 100%;
+      padding: 0;
+      overflow: clip;
+      pointer-events: auto;
+    }
+
+    .tk-fins__bar {
+      position: absolute;
+      inset: 0;
+      width: auto;
+      height: auto;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 40px 0 0;
+      translate: 0 calc(100% * (1 - var(--h)));
+      animation: tk-fall linear both;
+      animation-timeline: --stage;
+      animation-range: contain calc(52% + var(--i) * 0.35%) contain calc(72% + var(--i) * 0.35%);
+    }
+
+    .tk-fins__name {
+      position: static;
+      color: inherit;
+      rotate: 180deg;
+      writing-mode: vertical-rl;
+    }
+
+    .tk-fins__price {
+      top: calc(100% * (1 - var(--h)) + 11px);
+      left: 0;
+      right: 0;
+      color: var(--tk-carbon);
+      font-weight: 600;
+      text-align: center;
+      animation: tk-fade-in linear both;
+      animation-timeline: --stage;
+      animation-range: contain 78% contain 82%;
+    }
+
+    .tk-fins li[data-mid] .tk-fins__price {
+      color: var(--tk-white);
+    }
+  }
+}
+
+@keyframes tk-line-in {
+  from {
+    transform: translateY(108%);
+  }
+}
+
+@keyframes tk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@keyframes tk-open {
+  from {
+    clip-path: inset(38% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes tk-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes tk-draw-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes tk-fall {
+  from {
+    translate: 0 0;
+  }
+}
+
+@keyframes tk-leave {
   to {
     opacity: 0;
     visibility: hidden;
-    transform: translateY(-28px);
+    transform: translateY(-60px);
+  }
+}
+
+@keyframes tk-fade-in {
+  from {
+    opacity: 0;
+    visibility: hidden; /* or the unseen fins would take the hero's clicks */
   }
 }
 
 @keyframes tk-fade-out {
   to {
     opacity: 0;
+    visibility: hidden;
   }
 }
 
-/* The cuts end outside the panel so its shadow is not clipped once it has opened. */
-@keyframes tk-cut-open {
+@keyframes tk-from-left {
   from {
-    clip-path: inset(0 16% 0 16% round var(--radius-lg));
-  }
-  to {
-    clip-path: inset(-120px -120px -120px -120px round var(--radius-lg));
+    transform: translateX(-9%);
   }
 }
 
-@keyframes tk-cut-right {
+@keyframes tk-from-right {
   from {
-    clip-path: inset(0 0 0 28% round var(--radius-lg));
-  }
-  to {
-    clip-path: inset(-120px -120px -120px -120px round var(--radius-lg));
+    transform: translateX(9%);
   }
 }
 
-@keyframes tk-cut-down {
-  from {
-    clip-path: inset(0 0 60% 0 round var(--radius-lg));
+@keyframes tk-spotlight {
+  0% {
+    opacity: 0;
   }
-  to {
-    clip-path: inset(-120px -120px -120px -120px round var(--radius-lg));
+  10%,
+  90% {
+    opacity: 1;
   }
-}
-
-@keyframes tk-drift {
-  from {
-    translate: -50% calc(-50% + var(--drift, 90px));
-  }
-  to {
-    translate: -50% calc(-50% - var(--drift, 90px));
+  100% {
+    opacity: 0;
   }
 }
 
 /* ---------- Responsive ---------- */
+
+/* On a short screen the cheapest fin is barely taller than its name. */
+@media (max-height: 760px) and (min-width: 761px) {
+  .tk-fins__bar {
+    padding-top: 30px !important;
+    font-size: 11px;
+  }
+}
+
+/* Fins too narrow for a price across them carry it upwards, like the name. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 761px) and (max-width: 1240px) and (min-height: 620px) {
+    .tk-fins__bar {
+      padding-top: 66px;
+    }
+
+    .tk-fins__price {
+      right: auto;
+      left: 50%;
+      translate: -50% 0;
+      rotate: 180deg;
+      writing-mode: vertical-rl;
+    }
+  }
+
+  /* Low as well as narrow, the cheapest fins hold a name or a price, not both. The line above them says the price. */
+  @media (prefers-reduced-motion: no-preference) and (min-width: 761px) and (max-width: 1240px) and (min-height: 620px) and (max-height: 940px) {
+    .tk-fins__bar {
+      padding-top: 14px !important;
+    }
+
+    .tk-fins__price {
+      display: none;
+    }
+  }
+}
 
 @media (max-width: 1020px) {
   .tk-nav {
@@ -1641,27 +2401,126 @@ input[type='range'] {
     display: block;
   }
 
+  .tk-desk,
   .tk-market,
-  .tk-how,
-  .tk-quote,
-  .tk-close,
-  .tk-scene__head--split {
+  .tk-holds__top,
+  .tk-ask__top,
+  .tk-honest {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .tk-quote__buy {
-    border-right: 0;
-    border-bottom: var(--line);
+  .tk-pay {
+    min-height: 340px;
   }
 
-  .tk-board {
-    border-right: 0;
-    border-bottom: var(--line);
+  .tk-order {
+    grid-area: auto;
   }
 
-  .tk-how__sim {
-    border-top: var(--line);
-    border-left: 0;
+  .tk-week {
+    --plot: clamp(260px, 25vw, 380px);
+  }
+
+  /* The slab keeps the top of the screen and the story passes under it. */
+  .tk-how__track {
+    display: contents;
+  }
+
+  .tk-how__stage {
+    top: var(--nav-h);
+    z-index: 1;
+    height: 40svh;
+    background-color: var(--tk-carbon);
+  }
+
+  .tk-how__stage .tk-plates {
+    inset: 0 var(--edge) auto;
+    width: auto;
+  }
+
+  .tk-how__steps {
+    width: auto;
+    margin-inline: var(--edge);
+    padding-bottom: 4svh;
+  }
+
+  .tk-how__steps > div {
+    min-height: calc(60svh - var(--nav-h)); /* what the slab leaves free, so a step is one stop of the wheel */
+    scroll-margin-top: 40svh; /* it is read below the slab */
+  }
+
+  .tk-how .tk-h2 {
+    width: auto;
+    max-width: none;
+  }
+
+  .tk-how__steps > div > * {
+    animation: none !important;
+  }
+
+  .tk-proof__stage canvas {
+    position: relative;
+    height: min(92vw, 560px, 100svh);
+  }
+
+  .tk-proof__copy {
+    width: auto;
+    margin-inline: var(--edge);
+  }
+
+  .tk-proof__stage canvas:not([hidden]) + .tk-proof__copy {
+    padding-top: 0;
+  }
+
+  .tk-hash {
+    grid-template-columns: repeat(32, auto);
+    margin-top: 32px;
+    font-size: 2.6vw;
+  }
+}
+
+@media (max-width: 860px) {
+  /* The card keeps the top of the screen; the words and the price stack under it. */
+  .tk-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    height: auto;
+    min-height: max(100svh, 620px);
+    padding-top: calc(var(--nav-h) + 50vw); /* what the card needs, however little is left below it */
+  }
+
+  .tk-price {
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .tk-card img {
+    height: 18%;
+  }
+
+  .tk-price__who {
+    margin-top: 6px;
+  }
+
+  .tk-paths {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tk-path {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 16px;
+  }
+
+  .tk-path__bars {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+
+  .tk-paths__key {
+    margin-left: 0;
+  }
+
+  .tk-proof__facts {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -1670,22 +2529,13 @@ input[type='range'] {
     --nav-h: 64px;
   }
 
-  .tk-window {
-    padding: 8px;
-    border-radius: 26px;
-  }
-
-  .tk-window__pane {
-    border-radius: 19px;
-  }
-
   .tk-nav {
     gap: 12px;
   }
 
   .tk-nav .tk-btn {
     min-height: 40px;
-    padding: 0 16px;
+    padding: 0 14px;
     font-size: 14px;
   }
 
@@ -1693,135 +2543,204 @@ input[type='range'] {
     gap: 8px;
   }
 
-  /* The network line moves above the scroll cue, so the two never meet. */
-  .tk-hero__net {
-    left: 50%;
-    bottom: calc(max(22px, 4.5svh) + 34px);
-    translate: -50% 0;
+  .tk-hero__sub {
+    margin: 14px 0 18px;
   }
 
-  /* Phone board: price, coupons and the button on one line, the seller on the line below. */
-  .tk-board .tk-table,
-  .tk-board .tk-table :is(thead, tbody) {
-    display: block;
+  .tk-hero__act .tk-btn {
+    flex: 1 1 0;
+    min-height: 52px;
+    padding-inline: 10px;
+    font-size: 15.5px;
   }
 
-  .tk-board .tk-table tr {
-    display: grid;
-    grid-template-columns: 1fr 1fr 84px;
-    align-items: center;
-    border-bottom: var(--line);
+  .tk-hash {
+    grid-template-columns: repeat(16, auto);
+    font-size: 4.6vw;
   }
 
-  .tk-board .tk-table tbody tr:last-child {
-    border-bottom: 0;
-  }
-
-  .tk-board .tk-table :is(th, td) {
-    padding-inline: 0;
-    border-bottom: 0;
-  }
-
-  .tk-board .tk-table :is(th, td):first-child:not([colspan]),
-  .tk-board .tk-table th:nth-child(4) {
-    display: none;
-  }
-
-  .tk-board .tk-table td[colspan] {
-    grid-column: 1 / -1;
-  }
-
-  .tk-board .tk-table td:nth-child(4) {
-    grid-area: 2 / 1 / 3 / 3;
-    padding-top: 0;
-  }
-
-  .tk-board .tk-table td:nth-child(5) {
-    grid-area: 1 / 3 / 3 / 4;
-  }
-
-  .tk-steps {
-    grid-template-columns: repeat(5, minmax(112px, 1fr));
-    overflow-x: auto;
-  }
-
-  .tk-term__row {
+  .tk-empty {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    margin-bottom: 8px;
   }
 
-  .tk-board,
-  .tk-order,
-  .tk-position,
-  .tk-quote__buy,
-  .tk-pad {
-    padding: 18px;
+  .tk-empty .tk-btn {
+    grid-area: auto;
+    margin-top: 12px;
   }
 
-  .tk-quote__out {
-    padding: 8px 18px 18px;
+  /* Side by side the plates would be too narrow to read, so they stack, each with one corner cut. */
+  .tk-plates {
+    --cut: 44px;
+    flex-direction: column;
+    gap: 8px;
+    height: auto;
   }
 
-  .tk-providers,
-  .tk-notes {
-    padding-inline: 18px;
+  .tk-plate,
+  .tk-plate[data-side] {
+    flex: none;
+    align-items: flex-start;
+    gap: 12px;
+    min-height: 148px;
+    margin: 0;
+    padding: 18px 20px;
+    text-align: left;
+  }
+
+  .tk-plates--empty .tk-plate[data-side] {
+    min-height: 108px;
+  }
+
+  .tk-plate[data-side='UP'] {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+  }
+
+  .tk-plate[data-side='DOWN'] {
+    clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  }
+
+  .tk-plate::after {
+    clip-path: polygon(
+      100% calc(100% - var(--cut) - 9px), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, calc(100% - var(--cut) - 9px) 100%
+    );
+  }
+
+  .tk-plate[data-side='DOWN']::after {
+    clip-path: polygon(
+      calc(100% - var(--cut) - 9px) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(var(--cut) + 9px)
+    );
+  }
+
+  .tk-plate[data-side='UP'] .tk-plate__who {
+    max-width: calc(100% - 32px);
+  }
+
+  .tk-plate__n {
+    --size: 13.5vw;
+  }
+
+  .tk-path__if {
+    font-size: 1.125rem;
+  }
+
+  .tk-week__plot {
+    gap: 8px;
+  }
+
+  .tk-week__axis {
+    font-size: 13px;
+  }
+
+  .tk-week__bar {
+    padding: 10px 4px;
+  }
+
+  .tk-week .tk-week__bar b {
+    font-size: 14px;
+    rotate: 180deg;
+    writing-mode: vertical-rl;
+  }
+
+  .tk-week time {
+    width: min-content;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  .tk-proof__act .tk-btn {
+    flex: 1 1 auto;
+    padding-inline: 16px;
+  }
+
+
+  .tk-cmds code {
+    font-size: 5.4vw;
+  }
+
+  .tk-cmds__copy {
+    min-width: 78px;
+    padding: 10px 12px;
   }
 }
 
 @media (max-width: 560px) {
-  /* Brand, Menu and the wallet pill do not fit one phone row; the balance moves into the menu. */
-  .tk-nav__bal {
-    display: none;
-  }
-  .tk-nav__actions {
-    gap: 6px;
-  }
-  .tk-nav__actions > .tk-menu > .tk-btn {
-    padding-inline: 12px;
-    font-size: 13px;
-  }
-
+  /* Brand, Menu and the wallet button do not fit one phone row; the balance moves into the menu. */
+  .tk-nav__bal,
   .tk-nav__wide {
     display: none;
   }
+
+  .tk-nav__actions {
+    gap: 6px;
+  }
+
+  /* All five columns, the Cancel button included, on a phone. */
+  .tk-position .tk-table :is(th, td) {
+    font-size: 14px;
+    white-space: normal;
+  }
+
+  .tk-position .tk-table :is(th, td):not(:first-child) {
+    padding-left: 4px;
+  }
+
+  .tk-position .tk-table :is(th, td):not(:last-child) {
+    padding-right: 4px;
+  }
+
+  .tk-position .tk-table .tk-btn {
+    padding-inline: 10px;
+  }
 }
 
-/* The five-column outcome table needs about 640px. Below that each outcome becomes a block, its
-   three figures labelled and stacked on the right; the last column used to be clipped until 560px. */
-@media (max-width: 680px) {
-  .tk-quote__wide,
-  .tk-quote__out thead {
+@media (max-width: 380px) {
+  .tk-ask .tk-h2 {
+    font-size: 8.1vw;
+  }
+
+  .tk-path__if {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .tk-nav__brand .tk-jp {
     display: none;
   }
 
-  .tk-quote__out .tk-table,
-  .tk-quote__out tbody {
-    display: block;
+  .tk-nav .tk-btn {
+    padding-inline: 8px;
   }
 
-  .tk-quote__out tr {
-    display: grid;
+  .tk-order .tk-seg__btn {
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+}
+
+/* A phone on its side: words on the left, price on the right, the card above the price. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .tk-card,
+  .tk-hero {
+    min-height: 0;
+  }
+
+  .tk-hero {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 12px;
-    padding-block: 14px;
-    border-bottom: var(--line);
+    height: auto;
+    min-height: 100svh;
+    padding-top: calc(var(--nav-h) + 16px);
   }
 
-  .tk-quote__out .tk-table td {
-    padding: 0;
-    border: 0;
+  .tk-price {
+    grid-row: auto;
   }
 
-  .tk-quote__out td:first-child {
-    grid-row: span 3;
+  .tk-price__src {
+    max-width: 30ch;
   }
 
-  .tk-quote__out td[data-label]::before {
-    content: attr(data-label);
-    margin-right: 10px;
-    color: var(--tk-ink-soft);
-    font-family: var(--font-body);
-    font-size: 13px;
+  .tk-hero__act .tk-btn {
+    padding-inline: 16px;
   }
 }

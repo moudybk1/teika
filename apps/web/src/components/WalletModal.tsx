@@ -23,12 +23,9 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onClose, onConne
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, onClose, busy]);
 
-  // Each opening starts clean, and focus goes back to whatever opened the dialog.
+  // Each opening starts clean.
   useEffect(() => {
-    if (!open) return;
-    setError(null);
-    const opener = document.activeElement as HTMLElement | null;
-    return () => opener?.focus();
+    if (open) setError(null);
   }, [open]);
 
   if (!open) return null;

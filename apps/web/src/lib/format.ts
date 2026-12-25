@@ -9,6 +9,9 @@ export function formatUsd(scaled: bigint, decimals = 2): string {
   return `${neg ? "-" : ""}$${whole.toString()}.${shown}`;
 }
 
+/** A cloud's quote to look at, rounded to the nearest: $9.7965505 is $9.80. Money owed is never rounded this way. */
+export const formatQuote = (scaled: bigint, decimals = 2): string => `$${(Number(scaled) / 1e7).toFixed(decimals)}`;
+
 /** A cost in dollars and cents, rounded up as the contract charges it: $0.495 is $0.50, never $0.49. */
 export function formatCost(scaled: bigint): string {
   return formatUsd(scaled + 99_999n, 2);
@@ -43,6 +46,10 @@ export function formatCoupons(scaled: bigint, decimals = 0): string {
   return `${whole.toString()}.${frac}`;
 }
 
+/** "1 coupon", "2 coupons". */
+export const countOf = (scaled: bigint, noun: string): string =>
+  `${formatCoupons(scaled)} ${noun}${scaled === SCALE ? "" : "s"}`;
+
 export function parseScaledDecimal(raw: string): bigint {
   const clean = raw.trim();
   if (!/^(\d+\.?\d*|\.\d+)$/.test(clean)) {
@@ -50,6 +57,14 @@ export function parseScaledDecimal(raw: string): bigint {
   }
   const [w = "0", f = ""] = clean.split(".");
   return BigInt(w) * SCALE + BigInt((f + "0000000").slice(0, 7));
+}
+
+/** The price asked for a coupon. It pays `most` at best, so asking more only traps a buyer. */
+export function parseAsk(raw: string, most: bigint): bigint {
+  const price = parseScaledDecimal(raw);
+  if (price <= 0n) throw new Error("Enter a price above zero.");
+  if (price > most) throw new Error(`A coupon pays at most ${formatPrice(most)}, so ask no more than that.`);
+  return price;
 }
 
 export function shortAddr(addr: string): string {
@@ -72,3 +87,17 @@ export function explorerContractUrl(contractId: string): string {
 export function explorerAccountUrl(accountId: string): string {
   return `https://stellar.expert/explorer/testnet/account/${accountId}`;
 }
+
+/** "Fri 18 Dec" for a UTC day. */
+export function dayLabel(period: number, month = true): string {
+  return new Date(period * 86_400_000).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: month ? "short" : undefined,
+    timeZone: "UTC",
+  });
+}
+
+/** The bits of a hash given in hex, first bit first. */
+export const bitsOf = (hex: string): boolean[] =>
+  [...hex].flatMap((c) => [8, 4, 2, 1].map((bit) => (parseInt(c, 16) & bit) > 0));

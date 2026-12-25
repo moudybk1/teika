@@ -58,6 +58,8 @@ npm run demo
 - **Series #0 (`H100 18-20 Dec (3-Day)`)**: [`1314b4f0...fd46`](https://stellar.expert/explorer/testnet/tx/1314b4f0396be4ee139ea8d63c70edf904c162a42dd8b75b7f5f7bd028d8fd46)
 - **Series #1 (`H100 18-24 Dec (Weekly)`)**: [`147f23e1...ed63`](https://stellar.expert/explorer/testnet/tx/147f23e179aeecffea3c6f796531ec465d4ebc94bdeba1d06338e80a634ced63)
 - **Series #2 (`H100 22-24 Dec (3-Day)`)**: [`cca62427...3ac2`](https://stellar.expert/explorer/testnet/tx/cca62427aced73bbb855d432d37a85cecf60428e8c8b597b8b9b91bc93843ac2)
+- **Series #3 (`H100 26-28 Dec (3-Day)`)**: [`05989e69...c584`](https://stellar.expert/explorer/testnet/tx/05989e695872125c6f90a2484edbaa12b4986da4506dd3485901e3f499aec584)
+- **Series #4 (`H100 26 Dec-1 Jan (Weekly)`)**: [`6b9e393e...db8b`](https://stellar.expert/explorer/testnet/tx/6b9e393ef31e702b2721ef161339b5c5ef0c9daf0a0cbee429ca06d49a47db8b)
 - **2026-12-18 Daily Report (`$3.7650000`, 22 sources)**: [`9c9e9722...d9ca`](https://stellar.expert/explorer/testnet/tx/9c9e9722eacbfd82434a675d3891cacf16fa4b44d25cdc62c4766ac1c0eed9ca) · CSV SHA-256 `d915b68179eaf798b79914d3962ebb3da2c16171c0f6f3498e751203ed0cbf19`
 - **Fast Demo Settlement (`$4.0300000`)**: [`d3f075f2...f7a2`](https://stellar.expert/explorer/testnet/tx/d3f075f2e03af230d404d356596ee1f800dbe9f387029bdb97e2c7ea11e9f7a2)
 - **x402 Agent Payment (`0.01 TUSD`, settled by the x402 facilitator)**: [`3f2c0a7e...4c7b`](https://stellar.expert/explorer/testnet/tx/3f2c0a7ec8d7e73f133747308b43d7b70502c9424aef8d84ce4c5b34a78c4c7b)
@@ -139,7 +141,7 @@ hash that checks it. What cannot be checked yet is listed under "What Is Unfinis
 - **The oracle's move guard can lock reporting.** A report whose median is more than 25% away from the last recorded one is rejected, however old that one is, and no admin function can override it. A real move of that size, or a smaller one after several unreported days, would block every later report until the oracle is redeployed.
 - **A series stays tradable after its last day.** Its payout is decided by then, but the contract takes trades until it settles, which on the fallback rule is three days later. The site says so on such a series, the bot withdraws its offers and the agent skips it; the contract itself does not stop the trade.
 - **Board slots and dust.** A take may leave an offer of any size, so tiny remainders can fill the 50 slots of a board, and `redeem` rounds down, which leaves fractions of a cent in the contract.
-- **`series.config.json` labels carry dates.** `npm run deploy -- --series-only` adds entries by label. A full `npm run deploy` creates every entry starting on the deploy day under those same dated labels, on a new oracle that knows none of the recorded days.
+- **`series.config.json` labels carry dates.** `npm run deploy -- --series-only` adds entries by label. A full `npm run deploy` creates every entry starting on the deploy day (the day after for the two 26 Dec entries) under those same dated labels, on a new oracle that knows none of the recorded days.
 - Single admin key (`create_series` and `set_reporter` only; no admin function touches user funds). It can stay in the Stellar CLI key store: set `ADMIN_IDENTITY` instead of `ADMIN_SECRET` (see `.env.example`).
 
 ## Incidents

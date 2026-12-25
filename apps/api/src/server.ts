@@ -220,13 +220,24 @@ export function createApiServer(deps: ApiDeps): http.Server {
         }
       }
 
-      const url = new URL(req.url || "/", "http://localhost");
+      const pathname = (req.url || "/").split("?", 1)[0]!;
+      // A browser on another origin asks first, before it sends the payment header.
+      if (req.method === "OPTIONS") {
+        res.writeHead(204, {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "GET",
+          "access-control-allow-headers": "*",
+          "access-control-max-age": "86400",
+        });
+        res.end();
+        return;
+      }
       if (req.method !== "GET") {
         sendJson(res, 405, { error: "Method not allowed" });
         return;
       }
 
-      if (url.pathname === "/health") {
+      if (pathname === "/health") {
         const latest = await deps.getLatestFixing();
         sendJson(res, 200, {
           status: "ok",
@@ -239,14 +250,14 @@ export function createApiServer(deps: ApiDeps): http.Server {
         return;
       }
 
-      if (url.pathname === "/v1/series") {
+      if (pathname === "/v1/series") {
         const series = await deps.listSeries();
         sendJson(res, 200, { network: "stellar:testnet", series });
         return;
       }
 
-      const isLatest = url.pathname === "/v1/index/latest";
-      const dateMatch = url.pathname.match(/^\/v1\/index\/(\d{4}-\d{2}-\d{2})$/);
+      const isLatest = pathname === "/v1/index/latest";
+      const dateMatch = pathname.match(/^\/v1\/index\/(\d{4}-\d{2}-\d{2})$/);
       if (dateMatch) {
         try {
           periodFromDate(dateMatch[1]!);
@@ -261,7 +272,7 @@ export function createApiServer(deps: ApiDeps): http.Server {
           throw err;
         }));
         const request: HTTPRequestContext = {
-          path: url.pathname,
+          path: pathname,
           method: "GET",
           adapter: {
             getHeader: (name) => {
@@ -269,8 +280,8 @@ export function createApiServer(deps: ApiDeps): http.Server {
               return Array.isArray(value) ? value[0] : value;
             },
             getMethod: () => "GET",
-            getPath: () => url.pathname,
-            getUrl: () => `http://${req.headers.host ?? "127.0.0.1"}${url.pathname}`,
+            getPath: () => pathname,
+            getUrl: () => `http://${req.headers.host ?? "127.0.0.1"}${pathname}`,
             // JSON-only API: never answer with the HTML paywall.
             getAcceptHeader: () => "application/json",
             getUserAgent: () => "",
