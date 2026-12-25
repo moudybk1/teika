@@ -30,6 +30,18 @@
       "first_period_offset_days": 0,
       "n_periods": 3,
       "min_periods": 2
+    },
+    {
+      "label": "H100 26-28 Dec (3-Day)",
+      "first_period_offset_days": 1,
+      "n_periods": 3,
+      "min_periods": 2
+    },
+    {
+      "label": "H100 26 Dec-1 Jan (Weekly)",
+      "first_period_offset_days": 1,
+      "n_periods": 7,
+      "min_periods": 5
     }
   ]
 }

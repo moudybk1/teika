@@ -44,6 +44,26 @@
       "min_periods": 2,
       "create_tx": "cca62427aced73bbb855d432d37a85cecf60428e8c8b597b8b9b91bc93843ac2",
       "settle_tx": "db0bea1d3d1dfea708617f5744f464719ed781ea4789eae35708656377334d7d"
+    },
+    {
+      "id": 3,
+      "label": "H100 26-28 Dec (3-Day)",
+      "floor": "33000000",
+      "cap": "43000000",
+      "first_period": 20813,
+      "n_periods": 3,
+      "min_periods": 2,
+      "create_tx": "05989e695872125c6f90a2484edbaa12b4986da4506dd3485901e3f499aec584"
+    },
+    {
+      "id": 4,
+      "label": "H100 26 Dec-1 Jan (Weekly)",
+      "floor": "33000000",
+      "cap": "43000000",
+      "first_period": 20813,
+      "n_periods": 7,
+      "min_periods": 5,
+      "create_tx": "6b9e393ef31e702b2721ef161339b5c5ef0c9daf0a0cbee429ca06d49a47db8b"
     }
   ],
   "accounts": {
