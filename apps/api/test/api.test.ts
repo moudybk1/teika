@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import http from "node:http";
 import type { AddressInfo } from "node:net";
 import {
   decodePaymentRequiredHeader,
@@ -90,6 +91,19 @@ test("x402 API serves /health free, returns 402 with payment-required, and serve
     const hJson = (await h.json()) as { status: string; latest_period: number };
     assert.equal(hJson.status, "ok");
     assert.equal(hJson.latest_period, 20808);
+
+    // A path that is no URL is only an unknown path
+    const odd = await new Promise<number | undefined>((resolve, reject) =>
+      http.get({ host: "127.0.0.1", port, path: "//" }, (res) => resolve(res.resume().statusCode)).on("error", reject),
+    );
+    assert.equal(odd, 404);
+
+    // A browser on another origin may send the payment header and read the answer to it
+    const preflight = await fetch(`${base}/v1/index/latest`, { method: "OPTIONS" });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get("access-control-allow-origin"), "*");
+    assert.equal(preflight.headers.get("access-control-allow-headers"), "*");
+    assert.equal((await fetch(`${base}/health`, { method: "POST" })).status, 405);
 
     // Unpaid request -> 402 + empty JSON + payment-required header carrying the terms
     const unpaid = await fetch(`${base}/v1/index/latest`);

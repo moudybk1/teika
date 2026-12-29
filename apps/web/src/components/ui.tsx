@@ -15,15 +15,6 @@ export const TxLink: React.FC<{ hash: string; children: React.ReactNode }> = ({ 
   </a>
 );
 
-/** Matte spheres behind a scene. Each entry: x, y, diameter (any CSS length) and scroll drift in px. */
-export const Rings: React.FC<{ at: Array<[string, string, string, number]> }> = ({ at }) => (
-  <div className="tk-rings" aria-hidden="true">
-    {at.map(([x, y, d, drift]) => (
-      <i key={`${x}${y}${d}`} style={{ "--x": x, "--y": y, "--d": d, "--drift": `${drift}px` } as React.CSSProperties} />
-    ))}
-  </div>
-);
-
 export interface ActionError {
   msg: string;
   raw?: string;

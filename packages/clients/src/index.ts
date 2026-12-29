@@ -205,6 +205,10 @@ export function decodeContractError(raw: string, contractType: "oracle" | "marke
   if (raw.includes("txBadSeq")) {
     return "Account sequence changed; please retry.";
   }
+  // TUSD panics instead of returning a code, and the market calls it to move the dollars.
+  if (raw.includes("Error(WasmVm, InvalidAction)")) {
+    return "The contract refused this, usually because the wallet holds less TUSD than it needs.";
+  }
   return raw;
 }
 
@@ -350,6 +354,18 @@ async function signSendWait<T>(
   throw new Error(`Timed out waiting for transaction ${txHash}`);
 }
 
+/** The SDK reports every failed read as "Account not found", an unreachable RPC included. */
+async function loadAccount(ctx: StellarContext, publicKey: string) {
+  try {
+    return await ctx.server.getAccount(publicKey);
+  } catch (err) {
+    await ctx.server.getHealth().catch(() => {
+      throw new Error("Stellar testnet did not answer. Check your connection and try again.");
+    });
+    throw err;
+  }
+}
+
 export async function invokeAndWait<T>(
   ctx: StellarContext,
   contractId: string,
@@ -364,7 +380,7 @@ export async function invokeAndWait<T>(
 
   // At most one restore, then the call itself.
   for (let attempt = 0; ; attempt++) {
-    const account = await ctx.server.getAccount(sourcePublicKey);
+    const account = await loadAccount(ctx, sourcePublicKey);
     const rawTx = new TransactionBuilder(account, {
       fee: BASE_FEE,
       networkPassphrase: ctx.networkPassphrase,
@@ -382,7 +398,7 @@ export async function invokeAndWait<T>(
     // signature), then run the call again. Not exercised on testnet: entries live for months.
     if (attempt === 0 && rpc.Api.isSimulationRestore(sim)) {
       // build() above already advanced `account`'s sequence, so the restore needs a fresh one.
-      const restoreTx = new TransactionBuilder(await ctx.server.getAccount(sourcePublicKey), {
+      const restoreTx = new TransactionBuilder(await loadAccount(ctx, sourcePublicKey), {
         fee: (Number(BASE_FEE) + Number(sim.restorePreamble.minResourceFee)).toString(),
         networkPassphrase: ctx.networkPassphrase,
       })
