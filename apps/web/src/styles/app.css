@@ -1213,7 +1213,7 @@ button.tk-plate[aria-pressed='true']:focus-visible {
 
 /* Every quote behind the price, cheapest first, down the columns. */
 .tk-clouds {
-  columns: 3 260px;
+  columns: 4 220px;
   column-gap: clamp(24px, 4vw, 72px);
   margin: 12px 0 16px;
   padding: 0;
@@ -1421,6 +1421,23 @@ button.tk-plate[aria-pressed='true']:focus-visible {
 .tk-series {
   display: grid;
   justify-items: start;
+}
+
+/* What still trades on the left, what is settled on the right, so the desk keeps to one screen. */
+@media (min-width: 700px) {
+  .tk-series {
+    grid-template-columns: repeat(2, max-content);
+    grid-auto-flow: dense;
+    column-gap: 40px;
+  }
+
+  .tk-series button {
+    grid-column: 1;
+  }
+
+  .tk-series button[data-settled] {
+    grid-column: 2;
+  }
 }
 
 .tk-series button {
@@ -1744,8 +1761,8 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 6px 24px;
-  padding-block: 14px;
+  gap: 2px 16px;
+  padding-block: 8px;
   border-bottom: var(--line);
 }
 

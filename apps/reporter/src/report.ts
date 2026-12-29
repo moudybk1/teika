@@ -49,7 +49,15 @@ async function main() {
     throw new Error(`Failed to fetch ${csvUrl}: HTTP ${resp.status}`);
   }
   const rawBuf = new Uint8Array(await resp.arrayBuffer());
-  assertSnapshotDate(rawBuf, todayDate);
+  try {
+    assertSnapshotDate(rawBuf, todayDate);
+  } catch (err) {
+    // GitHub starts some evening slots after midnight UTC, when the source still serves yesterday's
+    // file (today's comes around 09:10 UTC). Nothing is reported, but nothing is wrong yet either.
+    if (new Date().getUTCHours() >= 10) throw err;
+    console.warn(`${(err as Error).message} Today's file is not out yet; a later run reports it.`);
+    return;
+  }
 
   // Compute filtered H100 index strictly following Section 6.8 (fails closed on parse error)
   const index = await computeDailyIndex(rawBuf);

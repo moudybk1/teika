@@ -216,26 +216,28 @@ export async function fetchLiveProtocolSnapshot(deployments: DeploymentsJson): P
     market.seriesCount(),
   ]);
 
-  const bundles: SeriesBundle[] = [];
-  for (let i = 0; i < count; i++) {
-    const [series, running, offers] = await Promise.all([
-      market.series(i),
-      market.runningAverage(i),
-      market.boardOffers(i),
-    ]);
-    const lastFixing = await oracle.get(series.firstPeriod + series.nPeriods - 1).catch(() => null);
-    const meta = deployments.series.find((s) => s.id === i);
-    bundles.push({
-      series,
-      label: meta?.label || `H100 Series #${i}`,
-      createTx: meta?.create_tx || "",
-      settleTx: meta?.settle_tx,
-      runningAverage: running.average,
-      periodsCounted: running.periodsCounted,
-      hasLastFixing: lastFixing !== null,
-      offers,
-    });
-  }
+  // All series at once: one after another, seven series kept the market blank for eleven seconds.
+  const bundles = await Promise.all(
+    Array.from({ length: count }, async (_, i): Promise<SeriesBundle> => {
+      const [series, running, offers] = await Promise.all([
+        market.series(i),
+        market.runningAverage(i),
+        market.boardOffers(i),
+      ]);
+      const lastFixing = await oracle.get(series.firstPeriod + series.nPeriods - 1).catch(() => null);
+      const meta = deployments.series.find((s) => s.id === i);
+      return {
+        series,
+        label: meta?.label || `H100 Series #${i}`,
+        createTx: meta?.create_tx || "",
+        settleTx: meta?.settle_tx,
+        runningAverage: running.average,
+        periodsCounted: running.periodsCounted,
+        hasLastFixing: lastFixing !== null,
+        offers,
+      };
+    }),
+  );
 
   return { currentPeriod, latestFixing, bundles };
 }

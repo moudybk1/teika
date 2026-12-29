@@ -42,6 +42,18 @@
       "first_period_offset_days": 1,
       "n_periods": 7,
       "min_periods": 5
+    },
+    {
+      "label": "H100 2-8 Jan (Weekly)",
+      "first_period_offset_days": 4,
+      "n_periods": 7,
+      "min_periods": 5
+    },
+    {
+      "label": "H100 9-15 Jan (Weekly)",
+      "first_period_offset_days": 11,
+      "n_periods": 7,
+      "min_periods": 5
     }
   ]
 }

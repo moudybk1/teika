@@ -271,6 +271,7 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                   key={b.series.id}
                   type="button"
                   aria-pressed={active.series.id === b.series.id}
+                  data-settled={b.series.status === "Settled" || undefined}
                   onClick={() => onSelectSeries(b.series.id)}
                 >
                   {b.label}
@@ -628,26 +629,25 @@ export const MarketSection: React.FC<MarketSectionProps> = ({
                     No series has settled yet. That happens once its last day’s price is recorded, or three days after it ends.
                   </p>
                 ) : (
-                  <ul>
-                    {settled.map((b) => {
-                      const tx = b.settleTx || history.settleTx[b.series.id];
-                      return (
-                        <li key={b.series.id}>
-                          <strong>{b.label}</strong>
-                          <span className="tk-num">
-                            {b.periodsCounted === 0 ? "no recorded price" : `average ${formatPrice(b.series.average)}`} · UP{" "}
-                            {formatPrice(b.series.payoutUp)} · DOWN{" "}
-                            {formatPrice(b.series.cap - b.series.floor - b.series.payoutUp)}
-                          </span>
-                          {tx ? (
-                            <TxLink hash={tx}>Settle transaction</TxLink>
-                          ) : (
-                            <span className="tk-muted">Settle transaction is older than the RPC keeps</span>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <>
+                    <h3 className="tk-h3">Settled</h3>
+                    <ul>
+                      {settled.map((b) => {
+                        const tx = b.settleTx || history.settleTx[b.series.id];
+                        const result = b.periodsCounted === 0 ? "no price" : formatPrice(b.series.average);
+                        return (
+                          <li key={b.series.id}>
+                            <strong>{b.label}</strong>
+                            {tx ? (
+                              <TxLink hash={tx}>{result}</TxLink>
+                            ) : (
+                              <span title="The settle transaction is older than the RPC keeps">{result}</span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
                 )}
               </div>
             </div>
