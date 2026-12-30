@@ -1402,8 +1402,18 @@ button.tk-plate[aria-pressed='true']:focus-visible {
   max-width: 12em;
 }
 
-/* Beside the ticket in a narrow window the plates have little room. */
+/* Beside the ticket in a narrow window the series and the plates have little room. */
 @media (min-width: 1021px) and (max-width: 1180px) {
+  .tk-desk .tk-series {
+    column-gap: 24px;
+  }
+
+  .tk-desk .tk-series button {
+    gap: 8px;
+    padding-left: 12px;
+    font-size: 15px;
+  }
+
   .tk-desk .tk-plates {
     --cut: 170px;
   }
@@ -1426,7 +1436,8 @@ button.tk-plate[aria-pressed='true']:focus-visible {
 /* What still trades on the left, what is settled on the right, so the desk keeps to one screen. */
 @media (min-width: 700px) {
   .tk-series {
-    grid-template-columns: repeat(2, max-content);
+    /* A label too long for its column wraps, rather than running under the ticket. */
+    grid-template-columns: repeat(2, minmax(0, max-content));
     grid-auto-flow: dense;
     column-gap: 40px;
   }
